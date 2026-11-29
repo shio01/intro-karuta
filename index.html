@@ -41,6 +41,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .mc i{display:block;width:14px;height:14px;background:var(--c);clip-path:polygon(0 0,100% 45%,45% 100%)}
 .mc b{position:absolute;left:14px;top:12px;font-size:11px;white-space:nowrap;color:var(--c)}
 .center{text-align:center;margin:14px 0}
+.ver{color:var(--mut);font-size:11px;margin-top:18px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -54,6 +55,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
  <div class="row"><label for="qn">出題数（部屋を作る人が設定）</label><input id="qn" type="number" min="1" max="100" value="20" style="max-width:90px"></div>
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
+ <div class="ver" id="ver"></div>
 </section>
 <section id="room" hidden>
  <div class="hud">
@@ -76,6 +78,7 @@ import {FIREBASE_CONFIG,SOURCES} from "./config.js";
 const AUDIO_DIR="https://pub-8b7358cdd5c543899a63eec2e7f040d4.r2.dev/";
 const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
+const VERSION="1.1 (2026-11-29)";
 const BOARD_SIZE=100,BW=1708;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -156,7 +159,7 @@ function buildBoard(){const key=room.deck.join(",");if(key===boardKey)return;boa
 room.deck.forEach(id=>{const c=songOf(id),b=document.createElement("button");b.className="card";
 let im;if(c.image){im=document.createElement("img");im.src=c.image;im.alt="";im.loading="lazy";im.className="jk"}else{im=document.createElement("div");im.textContent="🎵";im.className="jk ph"}
 const t=document.createElement("span");t.className="tt";t.textContent=c.title;b.append(im,t);b.onclick=()=>tap(c,b);cardEl[id]=b;g.appendChild(b)});
-if(!fitted&&$("vp").clientWidth){fitted=true;zoom(Math.min(1,($("vp").clientWidth-4)/BW),0,0)}else zoom(S,0,0)}
+if(!fitted&&$("vp").clientWidth){fitted=true;fit()}else zoom(S,0,0)}
 function render(){const win=room.win||{},quiz=room.quiz||[],owner={},score={};
 Object.keys(win).forEach(r=>{owner[quiz[r]]=win[r].uid;score[win[r].uid]=(score[win[r].uid]||0)+1});
 buildBoard();Object.entries(cardEl).forEach(([id,b])=>{b.className="card"+(owner[id]?(owner[id]===uid?" you":" other"):"")});
@@ -169,14 +172,17 @@ $("info").innerHTML=(c.image?`<img src="${esc(c.image)}" alt="" style="width:72p
 `<h3>${esc(c.title)}</h3>`+k.map(x=>`<div>${esc(LABELS[x]||x)}：${esc(c[x])}</div>`).join("")+(c.explain?`<p>${esc(c.explain)}</p>`:"");$("info").style.display="block"}
 
 // ---- ズーム・パン ----
-const vp=$("vp");let S=1;
-function zoom(ns,px,py){ns=Math.min(3,Math.max(.15,ns));const cx=(vp.scrollLeft+px)/S,cy=(vp.scrollTop+py)/S;S=ns;
-const bd=$("board");bd.style.transform=`scale(${S})`;bd.style.setProperty("--inv",1/S);
-$("sizer").style.width=BW*S+"px";$("sizer").style.height=$("grid").offsetHeight*S+"px";vp.scrollLeft=cx*S-px;vp.scrollTop=cy*S-py}
+const vp=$("vp");let S=1,MX=0,MY=0;
+function zoom(ns,px,py){ns=Math.min(3,Math.max(.15,ns));const cx=(vp.scrollLeft+px-MX)/S,cy=(vp.scrollTop+py-MY)/S;S=ns;
+MX=Math.round(vp.clientWidth/2);MY=Math.round(vp.clientHeight/2);
+const bd=$("board");bd.style.transform=`scale(${S})`;bd.style.setProperty("--inv",1/S);bd.style.left=MX+"px";bd.style.top=MY+"px";
+const gh=$("grid").offsetHeight;$("sizer").style.width=BW*S+2*MX+"px";$("sizer").style.height=gh*S+2*MY+"px";
+vp.scrollLeft=cx*S+MX-px;vp.scrollTop=cy*S+MY-py}
+function fit(){zoom(Math.min(1,(vp.clientWidth-4)/BW),0,0);vp.scrollLeft=MX;vp.scrollTop=MY}
 vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect();zoom(S*(e.deltaY<0?1.12:1/1.12),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 $("zin").onclick=()=>zoom(S*1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zout").onclick=()=>zoom(S/1.25,vp.clientWidth/2,vp.clientHeight/2);
-$("zfit").onclick=()=>zoom(Math.min(1,(vp.clientWidth-4)/BW),0,0);
+$("zfit").onclick=fit;
 let drag=null,moved=false;
 vp.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||(e.button!==0&&e.button!==2))return;drag={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};moved=false});
 addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved){vp.scrollLeft=drag.sl-dx;vp.scrollTop=drag.st-dy}});
@@ -187,13 +193,14 @@ vp.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault()
 // ---- 他プレイヤーのマウス位置 ----
 let lastSend=0,lastC={};const cel={};
 vp.addEventListener("pointermove",e=>{if(!code||!room)return;const t=Date.now();if(t-lastSend<80)return;lastSend=t;const r=vp.getBoundingClientRect();
-set(ref(db,`cursors/${code}/${uid}`),{x:Math.round((vp.scrollLeft+e.clientX-r.left)/S),y:Math.round((vp.scrollTop+e.clientY-r.top)/S),t:now()}).catch(()=>{})});
+set(ref(db,`cursors/${code}/${uid}`),{x:Math.round((vp.scrollLeft+e.clientX-r.left-MX)/S),y:Math.round((vp.scrollTop+e.clientY-r.top-MY)/S),t:now()}).catch(()=>{})});
 function drawCursors(){const layer=$("cur"),n=now();
 Object.keys(cel).forEach(id=>{if(!lastC[id]||id===uid||n-lastC[id].t>4000){cel[id].remove();delete cel[id]}});
 Object.entries(lastC).forEach(([id,v])=>{if(id===uid||n-v.t>4000)return;let el=cel[id];
 if(!el){el=document.createElement("div");el.className="mc";el.style.setProperty("--c",`hsl(${hash(id)%360} 70% 50%)`);el.innerHTML="<i></i><b></b>";layer.appendChild(el);cel[id]=el}
 el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||""})}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
+$("ver").textContent="ver. "+VERSION;
 setInterval(drawCursors,1000);
 </script>
 </body>
