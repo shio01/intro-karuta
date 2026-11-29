@@ -10,7 +10,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#1d1a17;--fg:#f1ebe2;--card:#2a2622;--line:#4a423a;--ok:#5fcf93;--ng:#ff8a80;--mut:#a89d90}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+main{max-width:1800px;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 h1{font-size:20px;margin:0 0 10px}
 .row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
 input{flex:1;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:16px;min-width:0}
@@ -27,8 +27,8 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .info h3{margin:0 0 6px;font-size:16px;color:var(--acc)}.info p{margin:6px 0 0}
 #vp{height:80vh;min-height:420px;overflow:auto;border:2px solid var(--line);border-radius:12px;background:rgba(128,128,128,.06);cursor:grab;position:relative}
 #sizer{position:relative}
-#board{position:absolute;left:0;top:0;transform-origin:0 0;width:1708px}
-.grid{display:grid;grid-template-columns:repeat(10,140px);gap:28px;padding:28px}
+#board{position:absolute;left:0;top:0;transform-origin:0 0;width:2044px}
+.grid{display:grid;grid-template-columns:repeat(12,140px);gap:28px;padding:28px}
 .card{display:flex;flex-direction:column;gap:6px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:15px;font-weight:700;text-align:center;cursor:pointer}
 .jk{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:rgba(128,128,128,.12);display:block}
 .ph{display:flex;align-items:center;justify-content:center;font-size:36px}
@@ -78,8 +78,8 @@ import {FIREBASE_CONFIG,SOURCES} from "./config.js";
 const AUDIO_DIR="https://pub-8b7358cdd5c543899a63eec2e7f040d4.r2.dev/";
 const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
-const VERSION="1.1 (2026-11-29)";
-const BOARD_SIZE=100,BW=1708;
+const VERSION="1.2 (2026-11-29)";
+const BOARD_SIZE=100,BW=2044;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
 const $=id=>document.getElementById(id);
