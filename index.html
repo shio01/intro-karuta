@@ -47,7 +47,9 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #result{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
 #rbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
 #rbox td{padding:6px 4px}
-#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+#review{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:18;display:flex;align-items:center;justify-content:center;padding:16px}
+#vbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:25}
 .fx{position:absolute;bottom:12%;text-align:center;animation:rise 2.6s ease-out forwards}
 .fx span{display:block;font-size:44px}
 .fx small{display:block;font-size:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:1px 8px}
@@ -82,6 +84,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 </section>
 </main>
 <div id="result" hidden><div id="rbox"></div></div>
+<div id="review" hidden><div id="vbox"></div></div>
 <div id="fx"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -94,7 +97,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="1.6 (2026-11-29)";
+const VERSION="1.7 (2026-11-29)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -130,7 +133,7 @@ if(songs.length<2)return say("曲が2曲以上必要です。読み込めた曲�
 const deck=shuffle(songs.map(s=>s.ID)).slice(0,BOARD_SIZE);
 const n=Math.max(1,Math.min(deck.length,parseInt($("qn").value)||20));
 const quiz=shuffle(deck).slice(0,n);
-const kira=shuffle(quiz).slice(0,Math.min(4,quiz.length));
+const kira=shuffle(deck).slice(0,Math.min(4,deck.length));
 code=String(Math.floor(1000+Math.random()*9000));say("部屋を作成中…");
 await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,players:{[uid]:{name:nm()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");
 say("");enter()}catch(e){say("エラー: "+e.message)}};
@@ -147,15 +150,16 @@ $("start").onclick=()=>update(ref(db,"rooms/"+code),{state:"playing",round:0,sta
 
 function sync(){setMode(room.mode);render();const r=room.round,w=(room.win||{})[r];
 if(room.state==="playing"&&r!==lastRound){lastRound=r;startRound(r)}
-if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();showInfo(songOf(room.quiz[r]));
+if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();showReview(songOf(room.quiz[r]),w,r);playReview(songOf(room.quiz[r]));
 const kz=(room.kira||[]).includes(room.quiz[r])?" ✨キラ札！+2点":"";$("st").textContent=(w.uid===uid?"✅ あなたが取った！":"💨 "+(room.players[w.uid]?.name||"誰か")+" が取った")+kz;
-if(room.host===uid)setTimeout(advance,3500)}
+}
+if(room.state==="playing"&&w){updReview(r);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).every(p=>p.ok===r)){advancedRound=r;advance()}}
 if(room.state==="lobby")$("st").textContent="参加者を待っています。合言葉を友達に伝えてください（出題数: "+room.quiz.length+"）✨光る札(キラ札)は2点";
-if(room.state==="ended"){stop();$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;showResults()}}}
+if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;showResults()}}}
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
-function startRound(r){stop();locked=false;$("info").style.display="none";$("st").textContent="まもなく開始…";
+function startRound(r){stop();clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=false;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
 const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto";audio.volume=vol}
 setTimeout(()=>{if(room.round!==r||(room.win||{})[r])return;$("st").textContent="🎵 この曲はどれ？";
 begin(c);const tz=1000+hash(code+":"+r)%1501;
@@ -175,7 +179,8 @@ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.
 o.connect(g).connect(master);o.start(t);o.stop(t+n.d+.02);timer=setTimeout(step,n.d*1000)};step()}
 
 async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||(room.win||{})[r])return;
-if(c.ID!==room.quiz[r]){update(ref(db,`rooms/${code}/players/${uid}`),{miss:++myMiss}).catch(()=>{});locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);$("st").textContent="❌ お手つき！2秒休み";setTimeout(()=>{locked=false},2000);return}
+if(c.ID!==room.quiz[r]){update(ref(db,`rooms/${code}/players/${uid}`),{miss:++myMiss}).catch(()=>{});locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);$("st").textContent="❌ お手つき！8秒休み";let n=8;clearInterval(lockI);lockI=setInterval(()=>{n--;if(n>0&&locked&&room.round===r&&!(room.win||{})[r])$("st").textContent="❌ お手つき！あと"+n+"秒";if(n<=0)clearInterval(lockI)},1000);
+clearTimeout(lockT);lockT=setTimeout(()=>{locked=false;if(room.round===r&&room.state==="playing"&&!(room.win||{})[r])$("st").textContent="🎵 この曲はどれ？"},8000);return}
 await runTransaction(ref(db,`rooms/${code}/win/${r}`),cur=>cur===null?{uid,t:now(),d:Math.max(0,now()-room.startAt)}:undefined)}
 
 let boardKey="",cardEl={},fitted=false;
@@ -223,6 +228,23 @@ Object.keys(cel).forEach(id=>{if(!lastC[id]||id===uid||n-lastC[id].t>4000){cel[i
 Object.entries(lastC).forEach(([id,v])=>{if(id===uid||n-v.t>4000)return;let el=cel[id];
 if(!el){el=document.createElement("div");el.className="mc";el.style.setProperty("--c",`hsl(${hash(id)%360} 70% 50%)`);el.innerHTML="<i></i><b></b>";layer.appendChild(el);cel[id]=el}
 el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||""})}
+// ---- 合図の音・答え合わせ ----
+let advancedRound=-2,lockT,lockI;
+function cue(){if(!ctx||!master)return;const t0=ctx.currentTime;[[0,.14,196],[.2,.14,196],[.4,.8,98]].forEach(([a,d,f])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sawtooth";o.frequency.value=f;
+g.gain.setValueAtTime(.0001,t0+a);g.gain.exponentialRampToValueAtTime(.35,t0+a+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d);o.connect(g).connect(master);o.start(t0+a);o.stop(t0+a+d+.05)})}
+function playReview(c){stop();audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.volume=vol}begin(c)}
+function showReview(c,w,r){const k=(room.kira||[]).includes(room.quiz[r]),who=w.uid===uid?"あなた":(room.players[w.uid]?.name||"誰か"),keys=Object.keys(c).filter(x=>!COMMON.includes(x)&&c[x]);
+$("vbox").innerHTML=`<div style="text-align:center">`+
+(c.image?`<img src="${esc(c.image)}" alt="" style="width:min(70vw,340px);aspect-ratio:1/1;object-fit:contain;border-radius:12px;background:rgba(128,128,128,.12)">`:`<div style="font-size:80px">🎵</div>`)+
+`<h2 style="margin:10px 0 4px">${esc(c.title)}</h2>`+keys.map(x=>`<div style="color:var(--mut)">${esc(LABELS[x]||x)}：${esc(c[x])}</div>`).join("")+
+(c.explain?`<p style="text-align:left">${esc(c.explain)}</p>`:"")+
+`<p style="font-weight:700">${w.uid===uid?"✅":"💨"} ${esc(who)}が取った！${k?" ✨キラ札 +2点":""}</p>`+
+`<button class="main" id="okb">OK（次へ）</button> <span id="okc"></span>`+
+(room.host===uid?`<div style="margin-top:8px"><button class="zb" id="skipb">待たずに次へ</button></div>`:"")+`</div>`;
+$("okb").onclick=()=>{update(ref(db,`rooms/${code}/players/${uid}`),{ok:r}).catch(()=>{});$("okb").disabled=true};
+if($("skipb"))$("skipb").onclick=()=>{advancedRound=r;advance()};
+$("review").hidden=false;updReview(r)}
+function updReview(r){const P=Object.values(room.players||{}),el=$("okc"),b=$("okb");if(el)el.textContent="OK "+P.filter(p=>p.ok===r).length+"/"+P.length;if(b&&room.players?.[uid]?.ok===r)b.disabled=true}
 // ---- スタンプ ----
 let lastStamp=0;const seen={};
 document.querySelectorAll("#stamps .zb").forEach(b=>b.onclick=()=>{if(!code)return;const t=Date.now();if(t-lastStamp<500)return;lastStamp=t;
