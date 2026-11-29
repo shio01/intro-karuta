@@ -15,6 +15,7 @@ h1{font-size:20px;margin:0 0 10px}
 .row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
 input{flex:1;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:16px;min-width:0}
 .tab,.main,.zb{padding:10px 16px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:15px;font-weight:700;cursor:pointer}
+input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .tab{flex:1}.tab.on,.main{background:var(--acc);border-color:var(--acc);color:#fff}
 .zb{padding:4px 12px;font-size:14px}
 .hud{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}
@@ -24,16 +25,15 @@ input{flex:1;padding:10px;border:2px solid var(--line);border-radius:10px;backgr
 .status{min-height:44px;padding:10px;border:1px dashed var(--line);border-radius:10px;text-align:center;font-size:15px}
 .info{display:none;border:2px solid var(--acc);border-radius:10px;padding:10px 12px;margin:6px 0;background:var(--card);font-size:14px}
 .info h3{margin:0 0 6px;font-size:16px;color:var(--acc)}.info p{margin:6px 0 0}
-#vp{height:68vh;min-height:360px;overflow:auto;border:2px solid var(--line);border-radius:12px;background:rgba(128,128,128,.06);cursor:grab;position:relative}
+#vp{height:80vh;min-height:420px;overflow:auto;border:2px solid var(--line);border-radius:12px;background:rgba(128,128,128,.06);cursor:grab;position:relative}
 #sizer{position:relative}
-#board{position:absolute;left:0;top:0;transform-origin:0 0;width:1168px}
-.grid{display:grid;grid-template-columns:repeat(10,108px);gap:8px;padding:8px}
-.card{display:flex;flex-direction:column;gap:6px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:13px;font-weight:700;text-align:center;cursor:pointer}
+#board{position:absolute;left:0;top:0;transform-origin:0 0;width:1708px}
+.grid{display:grid;grid-template-columns:repeat(10,140px);gap:28px;padding:28px}
+.card{display:flex;flex-direction:column;gap:6px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:15px;font-weight:700;text-align:center;cursor:pointer}
 .jk{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px;background:rgba(128,128,128,.12);display:block}
 .ph{display:flex;align-items:center;justify-content:center;font-size:36px}
 .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;min-height:2.6em;width:100%}
-.card.you{border-color:var(--ok);opacity:.35;pointer-events:none;outline:3px solid var(--ok)}
-.card.other{border-color:var(--ng);opacity:.35;pointer-events:none;outline:3px solid var(--ng)}
+.card.you,.card.other{visibility:hidden;pointer-events:none}
 .card.bad{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #cur{position:absolute;inset:0;pointer-events:none}
@@ -59,6 +59,7 @@ input{flex:1;padding:10px;border:2px solid var(--line);border-radius:10px;backgr
  <div class="hud">
   <div class="bar"><div id="roomcode"></div><div><button class="zb" id="zout">－</button> <button class="zb" id="zfit">全体</button> <button class="zb" id="zin">＋</button></div><div id="left"></div></div>
   <div class="players" id="players"></div>
+  <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"></div>
   <div class="status" id="st"></div>
  </div>
  <div class="info" id="info"></div>
@@ -75,7 +76,7 @@ import {FIREBASE_CONFIG,SOURCES} from "./config.js";
 const AUDIO_DIR="https://pub-8b7358cdd5c543899a63eec2e7f040d4.r2.dev/";
 const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
-const BOARD_SIZE=100,BW=1168;
+const BOARD_SIZE=100,BW=1708;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
 const $=id=>document.getElementById(id);
@@ -95,7 +96,8 @@ const h=rows.shift().map(x=>x.trim());return rows.filter(x=>x.join("")).map(x=>O
 async function loadSongs(m){if(!SOURCES[m]){alert("config.js の SOURCES にCSVのURLを設定してください");return[]}
 try{return parseCSV(await (await fetch(SOURCES[m])).text())}catch(e){alert("曲リストを読み込めませんでした");return[]}}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function unlock(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}
+let vol=0.7,master;try{const v=parseFloat(localStorage.getItem("vol"));if(!isNaN(v))vol=v}catch(e){}
+function unlock(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(!master){master=ctx.createGain();master.gain.value=vol;master.connect(ctx.destination)}ctx.resume()}
 function setMode(m){mode=m;document.documentElement.dataset.mode=m==="shiny"?"shiny":""}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));setMode(b.dataset.m)});
 const nm=()=>($("name").value.trim()||"ゲスト").slice(0,10);
@@ -133,7 +135,7 @@ function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.qui
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
 function startRound(r){stop();locked=false;$("info").style.display="none";$("st").textContent="まもなく開始…";
-const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto"}
+const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto";audio.volume=vol}
 setTimeout(()=>{if(room.round!==r||(room.win||{})[r])return;$("st").textContent="🎵 この曲はどれ？";
 if(audio)audio.play().catch(e=>{audio=null;synth(c);$("st").textContent="⚠ 自動生成に切替: "+e.name+" / "+src(c)});else synth(c)},Math.max(0,room.startAt-now()))}
 function stop(){clearTimeout(timer);if(audio){audio.pause();audio=null}}
@@ -143,7 +145,7 @@ function synth(c){const seed=hash(String(c.ID)),r=rng(seed),deg=[0,2,4,7,9,12,14
 const notes=Array.from({length:10},()=>({f:261.63*Math.pow(2,deg[Math.floor(r()*7)]/12),d:durs[Math.floor(r()*4)]}));let i=0;
 const step=()=>{const n=notes[i++%10],o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type=wave;o.frequency.value=n.f;
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+n.d);
-o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+n.d+.02);timer=setTimeout(step,n.d*1000)};step()}
+o.connect(g).connect(master);o.start(t);o.stop(t+n.d+.02);timer=setTimeout(step,n.d*1000)};step()}
 
 async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||(room.win||{})[r])return;
 if(c.ID!==room.quiz[r]){locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);$("st").textContent="❌ お手つき！2秒休み";setTimeout(()=>{locked=false},2000);return}
@@ -168,7 +170,7 @@ $("info").innerHTML=(c.image?`<img src="${esc(c.image)}" alt="" style="width:72p
 
 // ---- ズーム・パン ----
 const vp=$("vp");let S=1;
-function zoom(ns,px,py){ns=Math.min(2.5,Math.max(.2,ns));const cx=(vp.scrollLeft+px)/S,cy=(vp.scrollTop+py)/S;S=ns;
+function zoom(ns,px,py){ns=Math.min(3,Math.max(.15,ns));const cx=(vp.scrollLeft+px)/S,cy=(vp.scrollTop+py)/S;S=ns;
 const bd=$("board");bd.style.transform=`scale(${S})`;bd.style.setProperty("--inv",1/S);
 $("sizer").style.width=BW*S+"px";$("sizer").style.height=$("grid").offsetHeight*S+"px";vp.scrollLeft=cx*S-px;vp.scrollTop=cy*S-py}
 vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect();zoom(S*(e.deltaY<0?1.12:1/1.12),e.clientX-r.left,e.clientY-r.top)},{passive:false});
@@ -176,9 +178,10 @@ $("zin").onclick=()=>zoom(S*1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zout").onclick=()=>zoom(S/1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zfit").onclick=()=>zoom(Math.min(1,(vp.clientWidth-4)/BW),0,0);
 let drag=null,moved=false;
-vp.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||e.button!==0)return;drag={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};moved=false});
+vp.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"||(e.button!==0&&e.button!==2))return;drag={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};moved=false});
 addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved){vp.scrollLeft=drag.sl-dx;vp.scrollTop=drag.st-dy}});
 addEventListener("pointerup",()=>{drag=null});
+vp.addEventListener("contextmenu",e=>e.preventDefault());
 vp.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 
 // ---- 他プレイヤーのマウス位置 ----
@@ -190,6 +193,7 @@ Object.keys(cel).forEach(id=>{if(!lastC[id]||id===uid||n-lastC[id].t>4000){cel[i
 Object.entries(lastC).forEach(([id,v])=>{if(id===uid||n-v.t>4000)return;let el=cel[id];
 if(!el){el=document.createElement("div");el.className="mc";el.style.setProperty("--c",`hsl(${hash(id)%360} 70% 50%)`);el.innerHTML="<i></i><b></b>";layer.appendChild(el);cel[id]=el}
 el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||""})}
+$("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 setInterval(drawCursors,1000);
 </script>
 </body>
