@@ -124,7 +124,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="2.4 (2026-11-30)";
+const VERSION="2.5 (2026-12-01)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -264,7 +264,11 @@ if(!el){el=document.createElement("div");el.className="mc";el.style.setProperty(
 el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||""})}
 // ---- 合図の音・答え合わせ ----
 let advancedRound=-2,lockT,lockI;
-function cue(){if(!ctx||!master)return;const t0=ctx.currentTime;[[0,.14,196],[.2,.14,196],[.4,.8,98]].forEach(([a,d,f])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sawtooth";o.frequency.value=f;
+const CUE_FILE="audio/クイズ出題1.mp3";
+let cueAudio=null;
+function cue(){if(cueAudio===null){cueAudio=new Audio(encodeURI(CUE_FILE));cueAudio.preload="auto"}
+try{cueAudio.pause();cueAudio.currentTime=0;cueAudio.volume=vol;cueAudio.play().catch(()=>cueSynth())}catch(e){cueSynth()}}
+function cueSynth(){if(!ctx||!master)return;const t0=ctx.currentTime;[[0,.14,196],[.2,.14,196],[.4,.8,98]].forEach(([a,d,f])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sawtooth";o.frequency.value=f;
 g.gain.setValueAtTime(.0001,t0+a);g.gain.exponentialRampToValueAtTime(.35,t0+a+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d);o.connect(g).connect(master);o.start(t0+a);o.stop(t0+a+d+.05)})}
 function playReview(c){stop();audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.volume=vol}begin(c)}
 function showReview(c,w,r){const k=(room.kira||[]).includes(room.quiz[r]),who=w.uid===uid?"あなた":(room.players[w.uid]?.name||"誰か"),keys=Object.keys(c).filter(x=>!COMMON.includes(x)&&c[x]);
