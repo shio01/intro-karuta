@@ -60,6 +60,14 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .chb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
 #cdesc{font-size:13px;color:var(--mut)}
+.av{width:44px;height:44px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(128,128,128,.15);flex:0 0 auto}
+.av.sil{filter:brightness(0);opacity:.8}
+#shop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:21;display:flex;align-items:center;justify-content:center;padding:16px}
+#sbox{background:var(--card);color:var(--fg);border-radius:16px;padding:18px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.si{border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.si .av{width:72px;height:72px;font-size:48px}
+.si small{color:var(--mut)}
 #result{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
 #rbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
 #rbox td{padding:6px 4px}
@@ -88,6 +96,8 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 <section id="home" style="max-width:520px">
  <div class="status" id="msg" hidden></div>
  <div class="row"><input id="name" placeholder="ニックネーム" maxlength="10"></div>
+ <div class="row"><b>キャラ</b><span id="coinv" style="flex:1"></span><button class="zb" id="shopb">🛒 ショップ</button></div>
+ <div id="hpick" class="row" style="flex-wrap:wrap;gap:6px"></div>
  <div class="row"><button class="tab on" data-m="gakumas">学マスモード</button><button class="tab" data-m="shiny">シャニマスモード</button></div>
  <div class="row"><label for="qn">出題数（部屋を作る人が設定）</label><input id="qn" type="number" min="1" max="96" value="20" style="max-width:90px"></div>
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
@@ -114,6 +124,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 <div id="bn" hidden><div id="bnbox"></div></div>
 <div id="review" hidden><div id="vbox"></div></div>
 <div id="cutin" hidden><div class="ci-band"><img class="ci-img" id="ciimg" alt=""><div class="ci-txt"><b id="ci1"></b><span id="ci2"></span></div></div></div>
+<div id="shop" hidden><div id="sbox"></div></div>
 <div id="fx"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -126,7 +137,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="2.6 (2026-12-01)";
+const VERSION="2.7 (2026-12-01)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -165,12 +176,12 @@ const quiz=shuffle(deck).slice(0,n);
 const kira=shuffle(deck).slice(0,Math.min(4,deck.length));
 const bonus=makeBonus(quiz);
 code=String(Math.floor(1000+Math.random()*9000));say("部屋を作成中…");
-await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,bonus,players:{[uid]:{name:nm(),ch:defCh()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");
+await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,bonus,players:{[uid]:{name:nm(),ch:mySel()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");
 say("");enter()}catch(e){say("エラー: "+e.message)}};
 $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,8000,LOGIN_ERR);
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
 if(!s.exists())return say("部屋が見つかりません");setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
-await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:defCh()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
+await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:mySel()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
 function enter(){$("home").hidden=true;$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
@@ -187,7 +198,7 @@ const kz=(room.kira||[]).includes(room.quiz[r])?" ✨キラ札！+2点":"";$("st
 }
 if(room.state==="playing"&&w){updReview(r);checkClose(r,w);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).every(p=>p.ok===r)){advancedRound=r;advance()}}
 if(room.state==="lobby")$("st").textContent="参加者を待っています。合言葉を友達に伝えてください（出題数: "+room.quiz.length+"）✨光る札(キラ札)は2点　スタート後に盤面を15秒間見られます";
-if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;showResults()}}}
+if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;awardCoins();showResults()}}}
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
@@ -337,9 +348,9 @@ const myAbil=()=>charOf(room?.players?.[uid]?.ch).ability;
 const charTag=v=>{const c=charOf(v.ch);return" 〔"+c.name+"／"+ABIL[c.ability].n+(v.used?"・使用済":"")+"〕"};
 function renderChars(){const box=$("chars");box.hidden=room.state!=="lobby";if(box.hidden)return;
 const cur=room.players?.[uid]?.ch||defCh(),l=$("chlist");
-if(l.dataset.k!==cur+"|"+chars.length){l.dataset.k=cur+"|"+chars.length;l.innerHTML="";
-chars.forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===cur?" on":"");
-if(c.image){const im=document.createElement("img");im.src=c.image;im.alt="";b.appendChild(im)}
+if(l.dataset.k!==cur+"|"+chars.length+"|"+SV.owned.length){l.dataset.k=cur+"|"+chars.length+"|"+SV.owned.length;l.innerHTML="";
+chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===cur?" on":"");
+b.appendChild(avatar(c,false));
 const t=document.createElement("span");t.textContent=c.name+"（"+ABIL[c.ability].n+"）";b.appendChild(t);
 b.onclick=()=>update(ref(db,`rooms/${code}/players/${uid}`),{ch:c.ID}).catch(()=>{});l.appendChild(b)})}
 const ch=charOf(cur);$("cdesc").textContent="キャラを選んでね。あなたの能力：「"+ABIL[ch.ability].n+"」"+ABIL[ch.ability].d+(ch.explain?"　"+ch.explain:"")}
@@ -368,6 +379,31 @@ function missCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const m
 fly("🙅",(p.name||"誰か")+" がお手つき！");toast("🙅 "+(p.name||"誰か")+" がお手つき！")}) }
 // ---- カットイン確認（一人で見る用）----
 function testCutIn(){unlock();cutIn({unit:"noctchill",image:""},{uid:"a"},{id:"b",d:80},{a:{name:"あなた"},b:{name:"ライバル"}})}
+// ---- 所持キャラ・コイン・ショップ ----
+const COIN_BASE=30,COIN_PER_PT=10,COIN_WIN=50,DEF_PRICE=100,CHAR_DIR="images/chars/";
+const ICON={ironheart:"🛡️",rewind:"🔁",narrow:"🔍",freeze:"🧊"};
+let SV={coins:0,owned:[],sel:""},coinGiven=null,lastGain=0;
+try{const v=JSON.parse(localStorage.getItem("ik_save")||"{}");SV={coins:+v.coins||0,owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||""}}catch(e){}
+const persist=()=>{try{localStorage.setItem("ik_save",JSON.stringify(SV))}catch(e){}};
+const owned=id=>SV.owned.includes(id)||id===chars[0].ID;
+const priceOf=c=>c.ID===chars[0].ID?0:(c.price!==undefined&&c.price!==""&&!isNaN(+c.price)?+c.price:DEF_PRICE);
+const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
+function avatar(c,sil){const src=c.image||CHAR_DIR+c.ID+".png";const im=document.createElement("img");im.className="av"+(sil?" sil":"");im.alt="";im.src=src;
+im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" sil":"");d.textContent=ICON[c.ability]||"👤";im.replaceWith(d)};return im}
+function renderHome(){if(!owned(SV.sel))SV.sel=chars[0].ID;$("coinv").textContent="🪙 "+SV.coins;const box=$("hpick");box.innerHTML="";
+chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===mySel()?" on":"");b.appendChild(avatar(c,false));
+const t=document.createElement("span");t.textContent=c.name+"（"+ABIL[c.ability].n+"）";b.appendChild(t);b.onclick=()=>{SV.sel=c.ID;persist();renderHome()};box.appendChild(b)})}
+function openShop(){const sb=$("sbox");sb.innerHTML=`<h2 style="margin:0">🛒 ショップ　<small>🪙 ${SV.coins}</small></h2><div class="sg" id="sgrid"></div><div class="center"><button class="main" id="sclose">閉じる</button></div>`;
+const g=$("sgrid");chars.forEach(c=>{const has=owned(c.ID),p=priceOf(c),d=document.createElement("div");d.className="si";d.appendChild(avatar(c,!has));
+const n=document.createElement("b");n.textContent=has?c.name:"？？？";d.appendChild(n);
+const a=document.createElement("small");a.textContent=has?ABIL[c.ability].n+"："+ABIL[c.ability].d:"未開放";d.appendChild(a);
+if(has){const o=document.createElement("small");o.textContent="✅ 所持";d.appendChild(o)}
+else{const b=document.createElement("button");b.className="zb";b.textContent="🪙 "+p+" で開放";b.disabled=SV.coins<p;b.onclick=()=>{if(SV.coins<p)return;SV.coins-=p;SV.owned.push(c.ID);persist();renderHome();openShop()};d.appendChild(b)}
+g.appendChild(d)});$("sclose").onclick=()=>{$("shop").hidden=true};$("shop").hidden=false}
+function awardCoins(){if(coinGiven===code)return;coinGiven=code;const win=room.win||{},quiz=room.quiz||[],kira=room.kira||[],pt={};
+Object.keys(win).forEach(r=>{const u=win[r].uid;pt[u]=(pt[u]||0)+(kira.includes(quiz[r])?2:1)});Object.entries(bonusResult().pts).forEach(([id,p])=>pt[id]=(pt[id]||0)+p);
+const mine=pt[uid]||0,top=Math.max(0,...Object.values(pt));lastGain=COIN_BASE+mine*COIN_PER_PT+(mine>0&&mine===top?COIN_WIN:0);SV.coins+=lastGain;persist();renderHome()}
+const coinLine=()=>`<p>🪙 獲得コイン：+${lastGain}（所持 ${SV.coins}）</p>`;
 // ---- スタンプ ----
 let lastStamp=0;const seen={};
 document.querySelectorAll("#stamps .zb").forEach(b=>b.onclick=()=>{if(!code)return;const t=Date.now();if(t-lastStamp<500)return;lastStamp=t;
@@ -388,13 +424,13 @@ const list=Object.values(st).sort((a,b)=>b.pt-a.pt||b.n-a.n),medal=["🥇","🥈
 const rows=list.map(s=>{const rk=1+list.filter(x=>x.pt>s.pt).length;return `<tr><td>${medal[rk-1]||rk}</td><td>${esc(s.name)}</td><td><b>${s.pt}</b>点${s.b?`<small>（ボーナス+${s.b}）</small>`:""}</td><td>${s.n}枚</td><td>${s.k?"✨"+s.k:""}</td></tr>`}).join("");
 const maxMiss=Math.max(0,...list.map(s=>s.miss)),kings=list.filter(s=>s.miss===maxMiss&&maxMiss>0).map(s=>esc(s.name)).join("、");
 $("rbox").innerHTML=`<h2 style="margin:0 0 8px">🏁 結果発表</h2><table style="width:100%;border-collapse:collapse;font-size:16px">${rows}</table>`+
-bh+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/1000).toFixed(2)+"秒・"+esc(songOf(fast.id).title)+"）":"なし"}</p>`+
+bh+coinLine()+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/1000).toFixed(2)+"秒・"+esc(songOf(fast.id).title)+"）":"なし"}</p>`+
 `<p>🙈 お手つき王：${kings?kings+"（"+maxMiss+"回）":"なし"}</p>`+
 `<div class="center"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 $("ver").textContent="ver. "+VERSION;
-$("citest").onclick=testCutIn;
+$("citest").onclick=testCutIn;$("shopb").onclick=openShop;loadChars().then(renderHome);
 setInterval(drawCursors,1000);
 </script>
 </body>
