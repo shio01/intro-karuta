@@ -50,6 +50,15 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .mc b{position:absolute;left:14px;top:12px;font-size:11px;white-space:nowrap;color:var(--c)}
 .center{text-align:center;margin:14px 0}
 #bonus{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.card.dim{opacity:.18;filter:grayscale(1)}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 18px;border-radius:99px;z-index:28;pointer-events:none;font-weight:700;animation:ttf 2.6s forwards;max-width:92vw;text-align:center}
+@keyframes ttf{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
+#chars{margin:6px 0}
+#chars .row{flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.chb{display:flex;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer;text-align:left}
+.chb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
+#cdesc{font-size:13px;color:var(--mut)}
 #result{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
 #rbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
 #rbox td{padding:6px 4px}
@@ -89,10 +98,11 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
   <div class="bar"><div id="roomcode"></div><div><button class="zb" id="zout">－</button> <button class="zb" id="zfit">全体</button> <button class="zb" id="zin">＋</button></div><div id="left"></div></div>
   <div class="players" id="players"></div>
   <div id="bonus"></div>
-  <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"></div>
+  <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"><button class="main" id="abtn" hidden style="padding:6px 14px;font-size:14px"></button></div>
   <div class="row" id="stamps" style="margin-bottom:6px;gap:6px"><button class="zb" data-e="👏">👏</button><button class="zb" data-e="🔥">🔥</button><button class="zb" data-e="😂">😂</button><button class="zb" data-e="😭">😭</button><button class="zb" data-e="👀">👀</button><button class="zb" data-e="🎉">🎉</button></div>
   <div class="status" id="st"></div>
  </div>
+ <div id="chars" hidden><div class="row" id="chlist"></div><div id="cdesc"></div></div>
  <div class="info" id="info"></div>
  <div id="vp"><div id="sizer"><div id="board"><div class="grid" id="grid"></div><div id="cur"></div></div></div></div>
  <div class="center"><button class="main" id="start" hidden>スタート</button> <button class="main" id="resbtn" hidden>結果を見る</button></div>
@@ -114,7 +124,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="2.2 (2026-11-29)";
+const VERSION="2.4 (2026-11-30)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -145,7 +155,7 @@ const tmo=(p,ms,t)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Erro
 const LOGIN_ERR="ログインできません。Firebaseの「匿名」ログインが有効か、config.jsの値を確認してください";
 
 $("create").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,8000,LOGIN_ERR);
-say("曲リストを読み込み中…");setSongs(await loadSongs(mode));
+say("曲リストを読み込み中…");setSongs(await loadSongs(mode));await loadChars();
 if(songs.length<2)return say("曲が2曲以上必要です。読み込めた曲数: "+songs.length);
 const deck=shuffle(songs.map(s=>s.ID)).slice(0,BOARD_SIZE);
 const n=Math.max(1,Math.min(deck.length,parseInt($("qn").value)||20));
@@ -153,12 +163,12 @@ const quiz=shuffle(deck).slice(0,n);
 const kira=shuffle(deck).slice(0,Math.min(4,deck.length));
 const bonus=makeBonus(quiz);
 code=String(Math.floor(1000+Math.random()*9000));say("部屋を作成中…");
-await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,bonus,players:{[uid]:{name:nm()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");
+await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,bonus,players:{[uid]:{name:nm(),ch:defCh()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");
 say("");enter()}catch(e){say("エラー: "+e.message)}};
 $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,8000,LOGIN_ERR);
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
-if(!s.exists())return say("部屋が見つかりません");setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");
-await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
+if(!s.exists())return say("部屋が見つかりません");setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
+await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:defCh()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
 function enter(){$("home").hidden=true;$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
@@ -166,11 +176,11 @@ onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
 onDisconnect(ref(db,`stamps/${code}/${uid}`)).remove();onValue(ref(db,"stamps/"+code),s=>stamps(s.val()||{}))}
 $("start").onclick=()=>update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+15000});
 
-function sync(){setMode(room.mode);render();
+function sync(){setMode(room.mode);render();renderChars();abilityBtn();fxCheck();
 if(room.state==="preview"&&!previewShown){previewShown=true;announceBonus();previewTimers()}
 const r=room.round,w=(room.win||{})[r];
 if(room.state==="playing"&&r!==lastRound){lastRound=r;startRound(r)}
-if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();showReview(songOf(room.quiz[r]),w,r);playReview(songOf(room.quiz[r]));
+if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();dimSet=null;Object.values(cardEl).forEach(b=>b.classList.remove("dim"));showReview(songOf(room.quiz[r]),w,r);playReview(songOf(room.quiz[r]));
 const kz=(room.kira||[]).includes(room.quiz[r])?" ✨キラ札！+2点":"";$("st").textContent=(w.uid===uid?"✅ あなたが取った！":"💨 "+(room.players[w.uid]?.name||"誰か")+" が取った")+kz;
 }
 if(room.state==="playing"&&w){updReview(r);checkClose(r,w);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).every(p=>p.ok===r)){advancedRound=r;advance()}}
@@ -179,7 +189,7 @@ if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="�
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
-function startRound(r){stop();clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=false;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
+function startRound(r){stop();dimSet=null;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=false;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
 const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto";audio.volume=vol}
 setTimeout(()=>{if(room.round!==r||(room.win||{})[r])return;$("st").textContent="🎵 この曲はどれ？";
 begin(c);const tz=1000+hash(code+":"+r)%1501;
@@ -198,9 +208,9 @@ const step=()=>{const n=notes[i++%10],o=ctx.createOscillator(),g=ctx.createGain(
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+n.d);
 o.connect(g).connect(master);o.start(t);o.stop(t+n.d+.02);timer=setTimeout(step,n.d*1000)};step()}
 
-async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||(room.win||{})[r])return;
-if(c.ID!==room.quiz[r]){update(ref(db,`rooms/${code}/players/${uid}`),{miss:++myMiss}).catch(()=>{});locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);$("st").textContent="❌ お手つき！8秒休み";let n=8;clearInterval(lockI);lockI=setInterval(()=>{n--;if(n>0&&locked&&room.round===r&&!(room.win||{})[r])$("st").textContent="❌ お手つき！あと"+n+"秒";if(n<=0)clearInterval(lockI)},1000);
-clearTimeout(lockT);lockT=setTimeout(()=>{locked=false;if(room.round===r&&room.state==="playing"&&!(room.win||{})[r])$("st").textContent="🎵 この曲はどれ？"},8000);return}
+async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||now()<frozenUntil||(room.win||{})[r])return;
+if(c.ID!==room.quiz[r]){update(ref(db,`rooms/${code}/players/${uid}`),{miss:++myMiss}).catch(()=>{});locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);const PEN=myAbil()==="ironheart"?4:8;$("st").textContent="❌ お手つき！"+PEN+"秒休み";let n=PEN;clearInterval(lockI);lockI=setInterval(()=>{n--;if(n>0&&locked&&room.round===r&&!(room.win||{})[r])$("st").textContent="❌ お手つき！あと"+n+"秒";if(n<=0)clearInterval(lockI)},1000);
+clearTimeout(lockT);lockT=setTimeout(()=>{locked=false;if(room.round===r&&room.state==="playing"&&!(room.win||{})[r])$("st").textContent="🎵 この曲はどれ？"},PEN*1000);return}
 const t0=now();update(ref(db,`rooms/${code}/players/${uid}`),{tap:{r,t:t0}}).catch(()=>{});
 await runTransaction(ref(db,`rooms/${code}/win/${r}`),cur=>cur===null?{uid,t:t0,d:Math.max(0,t0-room.startAt)}:undefined)}
 
@@ -213,10 +223,10 @@ if(!fitted&&$("vp").clientWidth){fitted=true;fit()}else zoom(S,0,0)}
 function render(){const win=room.win||{},quiz=room.quiz||[],owner={},score={},kira=room.kira||[];
 Object.keys(win).forEach(r=>{owner[quiz[r]]=win[r].uid;score[win[r].uid]=(score[win[r].uid]||0)+(kira.includes(quiz[r])?2:1)});
 if(room.state==="ended"){const B=bonusResult();Object.entries(B.pts).forEach(([id,p])=>score[id]=(score[id]||0)+p)}
-buildBoard();Object.entries(cardEl).forEach(([id,b])=>{b.className="card"+(kira.includes(id)&&room.state!=="lobby"?" kira":"")+(owner[id]?(owner[id]===uid?" you":" other"):"")});
+buildBoard();Object.entries(cardEl).forEach(([id,b])=>{b.className="card"+(kira.includes(id)&&room.state!=="lobby"?" kira":"")+(dimSet&&dimSet.has(id)?" dim":"")+(owner[id]?(owner[id]===uid?" you":" other"):"")});
 $("roomcode").textContent="合言葉 "+code;$("left").textContent="残り "+(quiz.length-Object.keys(win).length)+" 問";
 const p=$("players");p.innerHTML="";Object.entries(room.players||{}).sort((a,b)=>(score[b[0]]||0)-(score[a[0]]||0)).forEach(([id,v])=>{
-const s=document.createElement("span");s.textContent=(id===room.host?"👑 ":"")+v.name+" "+(score[id]||0)+(id===uid?"（あなた）":"");p.appendChild(s)});
+const s=document.createElement("span");s.textContent=(id===room.host?"👑 ":"")+v.name+" "+(score[id]||0)+(id===uid?"（あなた）":"")+charTag(v);p.appendChild(s)});
 $("grid").classList.toggle("blur",room.state==="lobby");
 $("bonus").textContent=(room.bonus&&room.bonus.length&&room.state!=="lobby")?"🎁 今回のボーナス："+room.bonus.map(bonusText).join(" ／ "):"";
 $("start").hidden=!(room.host===uid&&room.state==="lobby");$("resbtn").hidden=room.state!=="ended"}
@@ -284,7 +294,10 @@ function sting(){if(!ctx||!master)return;const t=ctx.currentTime,o=ctx.createOsc
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(master);o.start(t);o.stop(t+.4)}
 // ---- ボーナス ----
 const nrm=u=>String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"");
-function bonusText(b){return({unit:`ユニット【${b.u}】を最多取得`,slow:"最遅取得（一番時間がかかった取得）"}[b.t]||b.t)+" +"+b.p+"点"}
+const UNIT_BONUS={noctchill:["ノクチル","ノクチルマスター"],lantica:["L'Antica","ランティカマスター"],shhis:["SHHis","シーズマスター"],alstroemeria:["アルストロメリア","アルストロメリアマスター"],straylight:["ストレイライト","ストレイライトマスター"],illuminationstars:["イルミネーションスターズ","イルミネーションスターズマスター"],cometik:["コメティック","コメティックマスター"],houkagoclimaxgirls:["放課後クライマックスガールズ","放課後クライマックスガールズマスター"]};
+function bonusInfo(b){if(b.t==="unit"){const x=UNIT_BONUS[nrm(b.u)]||[b.u,b.u+"マスター"];return{name:x[1],desc:x[0]+"札を単独で最多取得",cond:b.u+"を単独で最多取得"}}
+return{name:"スロウリィ",desc:"一番時間がかかった取得をした人",cond:"最遅取得"}}
+function bonusText(b){const i=bonusInfo(b);return"【"+i.name+"】"+i.desc+" +"+b.p+"点"}
 const BONUS_EXCLUDE=["shinycolors","pjrefrac7ions","others"];
 function makeBonus(quiz){const cnt={};quiz.forEach(id=>{const u=songOf(id).unit,k=nrm(u);if(u&&!BONUS_EXCLUDE.includes(k)){cnt[k]=cnt[k]||{u,n:0};cnt[k].n++}});
 const pool=Object.values(cnt).filter(x=>x.n>=2).map(x=>({t:"unit",u:x.u,p:3}));pool.push({t:"slow",p:2});
@@ -293,11 +306,11 @@ function bonusResult(){const win=room.win||{},quiz=room.quiz||[],per={},pts={},n
 Object.keys(win).forEach(r=>{const k=nrm(songOf(quiz[r]).unit),m=per[win[r].uid]=per[win[r].uid]||{};m[k]=(m[k]||0)+1});
 (room.bonus||[]).forEach(b=>{
 if(b.t==="unit"){const k=nrm(b.u);let max=0;Object.values(per).forEach(m=>{max=Math.max(max,m[k]||0)});
-const ws=max>0?Object.keys(per).filter(id=>(per[id][k]||0)===max):[];ws.forEach(id=>pts[id]=(pts[id]||0)+b.p);
-notes.push({label:`ユニットボーナス【${b.u}】最多取得`,p:b.p,who:ws,extra:max>0?max+"枚":""})}
+const ws0=max>0?Object.keys(per).filter(id=>(per[id][k]||0)===max):[],ws=ws0.length===1?ws0:[];ws.forEach(id=>pts[id]=(pts[id]||0)+b.p);
+notes.push({label:bonusInfo(b).name,p:b.p,who:ws,extra:max>0?max+"枚"+(ws0.length>1?"で同数・該当なし":""):""})}
 if(b.t==="slow"){let sl=null;Object.keys(win).forEach(r=>{const w=win[r];if(w.d!=null&&(!sl||w.d>sl.d))sl={d:w.d,uid:w.uid,id:quiz[r]}});
 if(sl)pts[sl.uid]=(pts[sl.uid]||0)+b.p;
-notes.push({label:"最遅取得ボーナス",p:b.p,who:sl?[sl.uid]:[],extra:sl?(sl.d/1000).toFixed(2)+"秒・"+songOf(sl.id).title:""})}});
+notes.push({label:bonusInfo(b).name,p:b.p,who:sl?[sl.uid]:[],extra:sl?(sl.d/1000).toFixed(2)+"秒・"+songOf(sl.id).title:""})}});
 return {pts,notes}}
 // ---- 15秒の盤面確認 ----
 let previewShown=false;
@@ -307,6 +320,42 @@ const el=$("bn");el.hidden=false;el.style.animation="none";void el.offsetWidth;e
 function previewTimers(){const tick=setInterval(()=>{if(!room||room.state!=="preview"){clearInterval(tick);return}
 $("st").textContent="🔍 盤面を覚えよう！ 残り "+Math.max(0,Math.ceil((room.startAt-now())/1000))+" 秒"},250);
 if(room.host===uid)setTimeout(()=>{if(room.state==="preview")update(ref(db,"rooms/"+code),{state:"playing",round:0,startAt:now()+3000})},Math.max(0,room.startAt-now()))}
+// ---- キャラと特殊能力 ----
+const ABIL={ironheart:{n:"鉄の心",d:"お手つきの休みが4秒になる（常時）",act:false},rewind:{n:"巻き戻し",d:"自分だけ曲を頭から聞き直す（1回）",act:true},narrow:{n:"絞り込み",d:"自分の盤面で、正解を含む8枚以外が暗くなる（1回）",act:true},freeze:{n:"凍結",d:"ほかの全員が2秒間、札を押せなくなる（1回）",act:true}};
+const DEF_CHARS=[{ID:"c1",name:"ガード",image:"",ability:"ironheart"},{ID:"c2",name:"リプレイ",image:"",ability:"rewind"},{ID:"c3",name:"スコープ",image:"",ability:"narrow"},{ID:"c4",name:"フリーズ",image:"",ability:"freeze"}];
+let chars=DEF_CHARS,dimSet=null,frozenUntil=0,usedLocal=false;const fxSeen={};
+async function loadChars(){chars=DEF_CHARS;if(!SOURCES.chars)return;try{const l=parseCSV(await (await fetch(SOURCES.chars)).text()).filter(x=>x.ID&&ABIL[x.ability]);if(l.length)chars=l}catch(e){}}
+const defCh=()=>chars[0].ID;
+const charOf=id=>chars.find(c=>c.ID===id)||chars[0];
+const myAbil=()=>charOf(room?.players?.[uid]?.ch).ability;
+const charTag=v=>{const c=charOf(v.ch);return" 〔"+c.name+"／"+ABIL[c.ability].n+(v.used?"・使用済":"")+"〕"};
+function renderChars(){const box=$("chars");box.hidden=room.state!=="lobby";if(box.hidden)return;
+const cur=room.players?.[uid]?.ch||defCh(),l=$("chlist");
+if(l.dataset.k!==cur+"|"+chars.length){l.dataset.k=cur+"|"+chars.length;l.innerHTML="";
+chars.forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===cur?" on":"");
+if(c.image){const im=document.createElement("img");im.src=c.image;im.alt="";b.appendChild(im)}
+const t=document.createElement("span");t.textContent=c.name+"（"+ABIL[c.ability].n+"）";b.appendChild(t);
+b.onclick=()=>update(ref(db,`rooms/${code}/players/${uid}`),{ch:c.ID}).catch(()=>{});l.appendChild(b)})}
+const ch=charOf(cur);$("cdesc").textContent="キャラを選んでね。あなたの能力：「"+ABIL[ch.ability].n+"」"+ABIL[ch.ability].d+(ch.explain?"　"+ch.explain:"")}
+function abilityBtn(){if(!room||!room.players)return;const b=$("abtn"),me=room.players[uid];if(!me||room.state==="lobby"){b.hidden=true;return}
+const a=ABIL[charOf(me.ch).ability];if(!a.act){b.hidden=true;return}b.hidden=false;
+const r=room.round,can=room.state==="playing"&&!(room.win||{})[r]&&now()>=room.startAt&&!me.used&&!usedLocal;
+b.textContent=(me.used||usedLocal)?a.n+"（使用済み）":a.n+"を使う";b.disabled=!can}
+setInterval(abilityBtn,500);
+$("abtn").onclick=()=>useAbility();
+function useAbility(){const me=room.players?.[uid];if(!me||me.used||usedLocal)return;const k=charOf(me.ch).ability,a=ABIL[k],r=room.round;
+if(!a.act||room.state!=="playing"||(room.win||{})[r]||now()<room.startAt)return;usedLocal=true;
+update(ref(db,`rooms/${code}/players/${uid}`),{used:true,fx:{k,r,t:now(),n:Math.random()}}).catch(()=>{});
+if(k==="rewind")rewind(r);if(k==="narrow")narrowDim(r);abilityBtn()}
+function rewind(r){const c=songOf(room.quiz[r]);seq.forEach(clearTimeout);seq=[];clearTimeout(timer);if(audio){audio.currentTime=0;audio.play().catch(()=>{})}else synth(c)}
+function narrowDim(r){const ans=room.quiz[r],win=room.win||{},taken=new Set(Object.keys(win).map(k=>room.quiz[k])),
+keep=new Set([ans,...shuffle(room.deck.filter(id=>id!==ans&&!taken.has(id))).slice(0,7)]);
+dimSet=new Set(room.deck.filter(id=>!keep.has(id)));Object.entries(cardEl).forEach(([id,b])=>b.classList.toggle("dim",dimSet.has(id)))}
+function fxCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const f=p.fx;if(!f||fxSeen[id]===f.n)return;fxSeen[id]=f.n;if(now()-f.t>4000)return;
+const a=ABIL[f.k];toast((id===uid?"あなた":p.name)+" が「"+(a?a.n:f.k)+"」を発動！");
+if(f.k==="freeze"&&id!==uid){frozenUntil=f.t+2000;$("st").textContent="🧊 凍結！ 少しの間、押せません";
+setTimeout(()=>{if(room.round===f.r&&room.state==="playing"&&!(room.win||{})[f.r]&&now()>=frozenUntil)$("st").textContent="🎵 この曲はどれ？"},2100)}})}
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2700)}
 // ---- スタンプ ----
 let lastStamp=0;const seen={};
 document.querySelectorAll("#stamps .zb").forEach(b=>b.onclick=()=>{if(!code)return;const t=Date.now();if(t-lastStamp<500)return;lastStamp=t;
