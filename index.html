@@ -63,6 +63,9 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
 #cdesc{font-size:13px;color:var(--mut)}
 .av{width:44px;height:44px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(128,128,128,.15);flex:0 0 auto}
+.av.sm{width:26px;height:26px;font-size:17px;border-radius:6px;margin-right:4px}
+.players span{display:inline-flex;align-items:center}
+#left{font-size:28px;font-weight:800;color:var(--acc);line-height:1}
 .av.sil{filter:brightness(0);opacity:.8}
 #shop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:21;display:flex;align-items:center;justify-content:center;padding:16px}
 #dark{position:fixed;z-index:18;pointer-events:none}
@@ -148,7 +151,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.5 (2026-12-02)";
+const VERSION="3.6 (2026-12-02)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -214,7 +217,7 @@ if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="�
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
-function startRound(r){$("bpick").hidden=true;stop();dimSet=null;signMode=false;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=restUntil>=r;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
+function startRound(r){$("bpick").hidden=true;setBlind(false);stop();dimSet=null;signMode=false;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=restUntil>=r;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
 const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto";audio.volume=vol}
 const hearNow=!!(SIM.hear[uid]&&SIM.hear[uid].has(r));
 setTimeout(()=>{if(room.round!==r||roundDone(r))return;$("st").textContent=(restUntil>=r?"💤 1回休み中…":"🎵 この曲はどれ？")+(hearNow?" 👂止まらず再生":"");
@@ -237,9 +240,9 @@ o.connect(g).connect(master);o.start(t);o.stop(t+n.d+.02);timer=setTimeout(step,
 
 async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||now()<frozenUntil||roundDone(r))return;
 if(c.ID!==room.quiz[r]){const k=myAbil(),iron=k==="ironheart"||curPas(uid)==="ironheart";update(ref(db,`rooms/${code}/players/${uid}`),{miss:++myMiss,ms:{r,t:now()}}).catch(()=>{});locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);clearInterval(lockI);clearTimeout(lockT);
-if(k==="sleep"){restUntil=r+1;$("st").textContent="💤 お手つき！1回休み（この問題の残りと次の問題は押せません）";return}
+if(k==="sleep")setBlind(true);
 const PEN=iron?PEN_IRON:PEN_NORMAL;$("st").textContent="❌ お手つき！"+PEN+"秒休み";let n=PEN;lockI=setInterval(()=>{n--;if(n>0&&locked&&room.round===r&&!roundDone(r))$("st").textContent="❌ お手つき！あと"+n+"秒";if(n<=0)clearInterval(lockI)},1000);
-lockT=setTimeout(()=>{locked=false;if(room.round===r&&room.state==="playing"&&!roundDone(r))$("st").textContent="🎵 この曲はどれ？"},PEN*1000);return}
+lockT=setTimeout(()=>{locked=false;setBlind(false);if(room.round===r&&room.state==="playing"&&!roundDone(r))$("st").textContent="🎵 この曲はどれ？"},PEN*1000);return}
 const t0=now();if(!(room.players?.[uid]?.tp&&room.players[uid].tp[r]))update(ref(db,`rooms/${code}/players/${uid}`),{[`tp/${r}`]:t0}).catch(()=>{});
 await runTransaction(ref(db,`rooms/${code}/win/${r}`),cur=>cur===null?{uid,t:t0,d:Math.max(0,t0-room.startAt)}:undefined)}
 function cardClick(c,b){if(dark)setDark(false);if(signMode){doSign(c);return}tap(c,b)}
@@ -261,7 +264,7 @@ buildBoard();const mk=markedSet();
 Object.entries(cardEl).forEach(([id,b])=>{b.className="card"+(kira.includes(id)&&room.state!=="lobby"?" kira":"")+(mk.has(id)&&room.state!=="lobby"?" mk":"")+(dimSet&&dimSet.has(id)?" dim":"")+(owner[id]?(owner[id]===uid?" you":" other"):"")});
 $("roomcode").textContent="合言葉 "+code;$("left").textContent="残り "+(quiz.length-SIM.R)+" 問";
 const p=$("players");p.innerHTML="";Object.entries(room.players||{}).sort((a,b)=>(score[b[0]]||0)-(score[a[0]]||0)).forEach(([id,v])=>{
-const s=document.createElement("span");s.textContent=(id===room.host?"👑 ":"")+v.name+" "+(score[id]||0)+(id===uid?"（あなた）":"")+charTag(id,v);p.appendChild(s)});
+const s=document.createElement("span"),cc=charOf(v.ch),av=avatar(cc,false,true);av.title=cc.name;s.appendChild(av);s.appendChild(document.createTextNode((id===room.host?"👑 ":"")+v.name+" "+(score[id]||0)+(id===uid?"（あなた）":"")+charTag(id,v)));p.appendChild(s)});
 $("grid").classList.toggle("blur",room.state==="lobby");
 $("bonus").textContent=(room.bonus&&room.bonus.length&&room.state!=="lobby")?"🎁 今回のボーナス："+room.bonus.map(bonusText).join(" ／ "):"";
 $("start").hidden=!(room.host===uid&&room.state==="lobby");$("resbtn").hidden=room.state!=="ended"}
@@ -375,7 +378,7 @@ sign:{t:"active",n:"サイン",d:"札にマークを付ける。マークの付�
 hear:{t:"auto",hi:1,n:"聴く",d:"以降2回まで、曲が止まらずに聞こえる。スキルゲージがかなり溜まった状態でゲームを開始する。"},
 look:{t:"active",n:"見て",d:"他プレイヤーの視界が狭くなる。この状態は札を押すことで解除できる。"},
 giriWin:{t:"auto",hi:1,n:"競り勝つ",d:"0.2秒以内差で札を取り負けた場合、札を取得する。スキルゲージがかなり溜まった状態でゲームを開始する。"},
-sleep:{t:"active",n:"のんびり",d:"ほかの全員が3秒間、札を押せなくなる。お手付きをすると1回休み。"},
+sleep:{t:"active",n:"のんびり",d:"ほかの全員が3秒間、札を押せなくなる。（パッシブ）美鈴はお手付き中視界がなくなる。"},
 narrow:{t:"active",hi:1,n:"観察眼",d:"正解を含む8枚を見極める。スキルゲージがかなり溜まった状態でゲームを開始する。"},
 stop:{t:"passive",n:"ストッパー",d:"他プレイヤーが2連続以上札を取得しているとき、自分が札を取得すると得点+1。この効果を使用するたび必要連続取得数+1"},
 change:{t:"active",lo:1,n:"変身",d:"他プレイヤーのスキルを使用する。スキルゲージがすこし溜まった状態でゲームを開始する。"}};
@@ -386,6 +389,9 @@ async function loadChars(){chars=DEF_CHARS;if(!SOURCES.chars)return;try{const l=
 const defCh=()=>chars[0].ID;
 const abN=c=>(c.ability_name||ABIL[c.ability].n),abD=c=>(c.ability_desc||ABIL[c.ability].d);
 const charOf=id=>chars.find(c=>c.ID===id)||chars[0];
+const gMaxOf=c=>{const v=parseInt(c&&c.gaugeMAX);return v>=1&&v<=9?v:GAUGE_MAX};
+const gBegOf=c=>{const raw=c&&c.gaugeBegin;if(raw!==undefined&&raw!==""&&!isNaN(+raw))return Math.max(0,Math.min(gMaxOf(c),parseInt(raw)));const a=ABIL[c.ability];return Math.min(gMaxOf(c),a.hi?GAUGE_START:(a.lo?GAUGE_LOW:0))};
+const gMax=id=>gMaxOf(charOf(room&&room.players&&room.players[id]&&room.players[id].ch));
 const myAbil=()=>charOf(room?.players?.[uid]?.ch).ability;
 
 // ---- 勝敗・得点・ゲージの再計算（全員の画面で同じ結果になる）----
@@ -396,14 +402,15 @@ function sim(){const P=room.players||{},ids=Object.keys(P),quiz=room.quiz||[],wi
 let R=0;if(room.state==="ended")R=quiz.length;else if(room.state==="playing"&&cur>=0)R=roundDone(cur)?cur+1:cur;
 const ab=id=>charOf(P[id].ch).ability,g={},tot={},hear={},chance={},rounds=[],events=[],usedLog=[];
 const pas={},armed={},need={},has=(id,k)=>ab(id)===k||pas[id]===k;let streak={uid:null,n:0};
-ids.forEach(id=>{g[id]=ABIL[ab(id)].hi?GAUGE_START:(ABIL[ab(id)].lo?GAUGE_LOW:0);tot[id]=0;hear[id]=new Set();need[id]=STOP_START});
+const gm=id=>gMaxOf(charOf(P[id].ch));
+ids.forEach(id=>{g[id]=gBegOf(charOf(P[id].ch));tot[id]=0;hear[id]=new Set();need[id]=STOP_START});
 const marks=[];ids.forEach(id=>{const s=P[id].sg;if(s)Object.entries(s).forEach(([k,cid])=>{if(cid)marks.push({k:+k,cid,by:id})})});
 for(let r=0;r<R;r++){const w=win[r],card=quiz[r],used={};
-ids.forEach(id=>{const u=P[id].us;if(u&&u[r]&&ABIL[ab(id)].t==="active"&&g[id]>=GAUGE_MAX)used[id]=true});usedLog[r]=used;
+ids.forEach(id=>{const u=P[id].us;if(u&&u[r]&&ABIL[ab(id)].t==="active"&&g[id]>=gm(id))used[id]=true});usedLog[r]=used;
 ids.forEach(id=>{if(used[id]&&ab(id)==="change"){const b=P[id].bo&&P[id].bo[r],A=ABIL[b];pas[id]=null;armed[id]=false;if(A&&b!=="change"){if(A.t==="passive")pas[id]=b;else if(b==="chance")chance[id]=r+1;else if(b==="hear"){hear[id].add(r+1);hear[id].add(r+2)}else if(b==="giriWin")armed[id]=true}}});
 let winners=[],stolen=null;const dm={};
 if(w){winners=[w.uid];dm[w.uid]=w.d;let best=null;
-ids.forEach(x=>{if(x===w.uid||!((ab(x)==="giriWin"&&g[x]>=GAUGE_MAX)||armed[x]))return;const tt=P[x].tp&&P[x].tp[r];if(tt==null)return;const df=tt-w.t;if(Math.abs(df)<=GIRI_MS&&(!best||Math.abs(df)<Math.abs(best.df)))best={x,df}});
+ids.forEach(x=>{if(x===w.uid||!((ab(x)==="giriWin"&&g[x]>=gm(x))||armed[x]))return;const tt=P[x].tp&&P[x].tp[r];if(tt==null)return;const df=tt-w.t;if(Math.abs(df)<=GIRI_MS&&(!best||Math.abs(df)<Math.abs(best.df)))best={x,df}});
 if(best){if(armed[best.x])armed[best.x]=false;else g[best.x]=0;stolen={from:w.uid,to:best.x,df:best.df};events.push({r,uid:best.x,k:"giriWin"});dm[best.x]=Math.max(0,w.d+best.df);winners=GIRI_SHARE?[w.uid,best.x]:[best.x]}}
 const pts={},ex={},isK=kira.includes(card),base=isK?2:1,mk=marks.filter(m=>m.cid===card&&m.k<=r&&usedLog[m.k]&&usedLog[m.k][m.by]);
 winners.forEach(u=>{let p=base;const e=[];if(isK)e.push("キラ札");
@@ -415,17 +422,17 @@ if(has(u,"stop")&&streak.uid&&streak.uid!==u&&streak.n>=need[u]){p+=1;e.push("�
 pts[u]=p;ex[u]=e});
 winners.forEach(u=>{tot[u]+=pts[u];if(chance[u]===r)delete chance[u]});
 streak=(w&&winners[0])?(streak.uid===winners[0]?{uid:winners[0],n:streak.n+1}:{uid:winners[0],n:1}):{uid:null,n:0};
-ids.forEach(id=>{let v=used[id]?0:g[id];if(!winners.includes(id))v=Math.min(GAUGE_MAX,v+1);const a=ab(id);
-if(v>=GAUGE_MAX&&ABIL[a].t==="auto"&&a!=="giriWin"){if(a==="chance")chance[id]=r+1;else if(a==="hear"){hear[id].add(r+1);hear[id].add(r+2)}v=0;events.push({r,uid:id,k:a})}
+ids.forEach(id=>{let v=used[id]?0:g[id];if(!winners.includes(id))v=Math.min(gm(id),v+1);const a=ab(id);
+if(v>=gm(id)&&ABIL[a].t==="auto"&&a!=="giriWin"){if(a==="chance")chance[id]=r+1;else if(a==="hear"){hear[id].add(r+1);hear[id].add(r+2)}v=0;events.push({r,uid:id,k:a})}
 g[id]=v});
 rounds.push({r,card,winners,owner:winners[0]||null,stolen,skip:!w,dm,pts,ex,w})}
 return{rounds,gauge:g,tot,hear,chance,events,R,usedLog,pas,need}}
 function gaugeNow(id){const p=room.players&&room.players[id];if(!p)return 0;let v=SIM.gauge[id]||0;
-if(room.state==="playing"&&!roundDone(room.round)&&p.us&&p.us[room.round]&&ABIL[charOf(p.ch).ability].t==="active"&&v>=GAUGE_MAX)v=0;return v}
+if(room.state==="playing"&&!roundDone(room.round)&&p.us&&p.us[room.round]&&ABIL[charOf(p.ch).ability].t==="active"&&v>=gMax(id))v=0;return v}
 function curPas(id){const p=room&&room.players&&room.players[id];let k=(SIM.pas&&SIM.pas[id])||null;
-if(p&&room.state==="playing"&&!roundDone(room.round)&&charOf(p.ch).ability==="change"&&p.us&&p.us[room.round]&&(SIM.gauge[id]||0)>=GAUGE_MAX){const b=p.bo&&p.bo[room.round];k=(ABIL[b]&&ABIL[b].t==="passive")?b:null}return k}
+if(p&&room.state==="playing"&&!roundDone(room.round)&&charOf(p.ch).ability==="change"&&p.us&&p.us[room.round]&&(SIM.gauge[id]||0)>=gMax(id)){const b=p.bo&&p.bo[room.round];k=(ABIL[b]&&ABIL[b].t==="passive")?b:null}return k}
 const hasA=(id,k)=>{const p=room&&room.players&&room.players[id];return !!p&&(charOf(p.ch).ability===k||curPas(id)===k)};
-const charTag=(id,v)=>{const c=charOf(v.ch),a=ABIL[c.ability];return" 〔"+c.name+"／"+abN(c)+(a.t!=="passive"?" ⚡"+gaugeNow(id)+"/"+GAUGE_MAX:"")+"〕"};
+const charTag=(id,v)=>{const c=charOf(v.ch),a=ABIL[c.ability];return a.t!=="passive"?" ⚡"+gaugeNow(id)+"/"+gMax(id):""};
 function rvLine(r){const x=SIM.rounds[r],P=room.players||{};if(!x)return"";const nm=id=>id===uid?"あなた":esc(P[id]?.name||"誰か");
 if(x.skip)return"💢 台パン！ 次の問題へ";
 let s=x.winners.map(id=>(id===uid?"✅ ":"💨 ")+nm(id)+" が取った！ +"+x.pts[id]+"点"+(x.ex[id].length?"（"+x.ex[id].map(esc).join("・")+"）":"")).join("<br>");
@@ -443,20 +450,22 @@ chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button"
 b.appendChild(avatar(c,false));
 const t=document.createElement("span");t.textContent=c.name+"（"+abN(c)+"）";b.appendChild(t);
 b.onclick=()=>update(ref(db,`rooms/${code}/players/${uid}`),{ch:c.ID}).catch(()=>{});l.appendChild(b)})}
-const ch=charOf(cur);$("cdesc").innerHTML="キャラを選んでね。あなたの能力：<b>「"+esc(abN(ch))+"」</b><br>"+tagHtml(ch)+esc(abD(ch)+(ch.explain?"　"+ch.explain:""))}
+const ch=charOf(cur);$("cdesc").innerHTML="キャラを選んでね。あなたの能力：<b>「"+esc(abN(ch))+"」</b><br>"+tagHtml(ch)+descHtml(ch,abD(ch)+(ch.explain?"　"+ch.explain:""))}
 
 // ---- スキルの使用 ----
-function abilityBtn(){if(!room||!room.players)return;if(dark&&room.state!=="playing")setDark(false);const b=$("abtn"),gg=$("gaug"),me=room.players[uid];
+function abilityBtn(){if(!room||!room.players)return;if(room.state!=="playing"){if(dark)setDark(false);if(blind)setBlind(false)}else if(blind&&roundDone(room.round))setBlind(false);const b=$("abtn"),gg=$("gaug"),me=room.players[uid];
 if(!me||room.state==="lobby"){b.hidden=true;gg.textContent="";return}
 const c=charOf(me.ch),a=ABIL[c.ability],n=gaugeNow(uid);
-gg.textContent=c.name+"「"+abN(c)+"」"+(a.t!=="passive"?"　⚡"+"■".repeat(n)+"□".repeat(GAUGE_MAX-n)+" "+n+"/"+GAUGE_MAX:"")+(curPas(uid)?"　🎭借用中："+ABIL[curPas(uid)].n:"")+(hasA(uid,"stop")?"　✋必要連続数："+(SIM.need[uid]||STOP_START):"");
+gg.textContent=c.name+"「"+abN(c)+"」"+(a.t!=="passive"?"　⚡"+"■".repeat(n)+"□".repeat(gMax(uid)-n)+" "+n+"/"+gMax(uid):"")+(curPas(uid)?"　🎭借用中："+ABIL[curPas(uid)].n:"")+(hasA(uid,"stop")?"　✋必要連続数："+(SIM.need[uid]||STOP_START):"");
 if(a.t!=="active"){b.hidden=true;return}
-b.hidden=false;const r=room.round,can=room.state==="playing"&&!roundDone(r)&&now()>=room.startAt&&n>=GAUGE_MAX&&!(me.us&&me.us[r])&&usedRound!==r;
-const sg=signMode;b.textContent=sg?"📌 札を選んでね（キャンセル）":abN(c)+"を使う";b.disabled=!(can||sg)}
+b.hidden=false;const r=room.round,can=room.state==="playing"&&!roundDone(r)&&now()>=room.startAt&&n>=gMax(uid)&&!(me.us&&me.us[r])&&usedRound!==r;
+const sg=signMode;b.textContent=sg?"📌 札を選んでね（キャンセル）":abN(c)+"を使う（Space）";b.disabled=!(can||sg)}
 setInterval(abilityBtn,500);
 $("abtn").onclick=()=>useAbility();
+addEventListener("keydown",e=>{if(e.code!=="Space"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(e.repeat||!room||!$("bpick").hidden||$("abtn").hidden||$("abtn").disabled)return;useAbility()});
+addEventListener("keyup",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault()});
 function useAbility(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;const c=charOf(me.ch),k=c.ability,a=ABIL[k],r=room.round;
-if(a.t!=="active"||roundDone(r)||now()<room.startAt||gaugeNow(uid)<GAUGE_MAX||(me.us&&me.us[r])||usedRound===r)return;
+if(a.t!=="active"||roundDone(r)||now()<room.startAt||gaugeNow(uid)<gMax(uid)||(me.us&&me.us[r])||usedRound===r)return;
 if(signMode){signMode=false;$("st").textContent="🎵 この曲はどれ？";abilityBtn();return}
 if(k==="sign"){signMode=true;$("st").textContent="📌 マークする札を選んでね";abilityBtn();return}
 if(k==="change"){openBorrow(r);return}
@@ -473,14 +482,14 @@ function openBorrow(r){const l=Object.entries(room.players||{}).filter(([id])=>i
 if(!l.length){toast("借りられるスキルがありません");return}
 const bb=$("bbox");bb.innerHTML='<h2 style="margin:0 0 8px">🎭 借りるスキルを選んでね</h2><div id="blist"></div><div class="center"><button class="main" id="bcancel">やめる</button></div>';
 l.forEach(x=>{const b=document.createElement("button");b.className="chb";b.appendChild(avatar(x.c,false));const t=document.createElement("span");
-t.innerHTML=esc(x.p.name||"誰か")+"（"+esc(x.c.name)+"）<br><b>"+esc(abN(x.c))+"</b><br>"+tagHtml(x.c)+esc(abD(x.c));b.appendChild(t);
+t.innerHTML=esc(x.p.name||"誰か")+"（"+esc(x.c.name)+"）<br><b>"+esc(abN(x.c))+"</b><br>"+tagHtml(x.c)+descHtml(x.c,abD(x.c));b.appendChild(t);
 b.onclick=()=>{$("bpick").hidden=true;pickBorrow(x.c.ability,r)};$("blist").appendChild(b)});
 $("bcancel").onclick=()=>{$("bpick").hidden=true};$("bpick").hidden=false}
-function pickBorrow(k,r){if(room.state!=="playing"||room.round!==r||roundDone(r)||gaugeNow(uid)<GAUGE_MAX||usedRound===r)return;
+function pickBorrow(k,r){if(room.state!=="playing"||room.round!==r||roundDone(r)||gaugeNow(uid)<gMax(uid)||usedRound===r)return;
 if(k==="sign"){signMode=true;$("st").textContent="📌 マークする札を選んでね";abilityBtn();return}
 commitUse("change",r,k)}
 function doSign(c){const r=room.round,me=room.players&&room.players[uid];
-if(!me||room.state!=="playing"||roundDone(r)||gaugeNow(uid)<GAUGE_MAX||(me.us&&me.us[r])||usedRound===r)return;
+if(!me||room.state!=="playing"||roundDone(r)||gaugeNow(uid)<gMax(uid)||(me.us&&me.us[r])||usedRound===r)return;
 if(SIM.rounds.some(x=>x.card===c.ID))return;
 signMode=false;usedRound=r;
 const via=charOf(me.ch).ability==="change";update(ref(db,`rooms/${code}/players/${uid}`),{[`us/${r}`]:true,[`sg/${r}`]:c.ID,...(via?{[`bo/${r}`]:"sign"}:{}),fx:{k:"sign",r,t:now(),n:Math.random(),...(via?{via:1}:{})}}).catch(()=>{});
@@ -495,13 +504,15 @@ if(f.k==="daiPunch")fly("💢","台パン！");
 if(f.k==="look"&&id!==uid&&room.state==="playing"){setDark(true);toast("👀 視界が狭くなった！札を押すと解除")}
 if(f.k==="sleep"&&id!==uid){const dur=f.dur||SLEEP_MS;frozenUntil=f.t+dur;$("st").textContent="😴 のんびり… 少しの間、押せません";
 setTimeout(()=>{if(room.round===f.r&&room.state==="playing"&&!roundDone(f.r)&&now()>=frozenUntil&&!locked)$("st").textContent="🎵 この曲はどれ？"},dur+100)}})}
-let dark=false,dpx=0,dpy=0;
+let dark=false,blind=false,dpx=0,dpy=0;
 function darkDraw(){const d=$("dark"),r=vp.getBoundingClientRect(),R=Math.round(Math.max(110,170*S)),x=(dpx||r.left+r.width/2)-r.left,y=(dpy||r.top+r.height/2)-r.top;
 d.style.left=r.left+"px";d.style.top=r.top+"px";d.style.width=r.width+"px";d.style.height=r.height+"px";
-d.style.background=`radial-gradient(circle ${R}px at ${x}px ${y}px,transparent 0,transparent ${Math.round(R*.55)}px,rgba(0,0,0,.97) ${R}px)`}
-function setDark(on){dark=on;$("dark").hidden=!on;if(on)darkDraw()}
+d.style.background=blind?"#000":`radial-gradient(circle ${R}px at ${x}px ${y}px,transparent 0,transparent ${Math.round(R*.55)}px,rgba(0,0,0,.97) ${R}px)`}
+function darkRefresh(){const on=dark||blind;$("dark").hidden=!on;if(on)darkDraw()}
+function setDark(on){dark=on;darkRefresh()}
+function setBlind(on){blind=on;darkRefresh()}
 window.addEventListener("pointermove",e=>{if(dark){dpx=e.clientX;dpy=e.clientY;darkDraw()}},{passive:true});
-window.addEventListener("resize",()=>{if(dark)darkDraw()});
+window.addEventListener("resize",()=>{if(dark||blind)darkDraw()});
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2700)}
 // ---- お手つき通知 ----
 const missSeen={};
@@ -517,17 +528,19 @@ const persist=()=>{try{localStorage.setItem("ik_save",JSON.stringify(SV))}catch(
 const owned=id=>SV.owned.includes(id)||id===chars[0].ID;
 const priceOf=c=>c.ID===chars[0].ID?0:(c.price!==undefined&&c.price!==""&&!isNaN(+c.price)?+c.price:DEF_PRICE);
 const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
-function avatar(c,sil){const src=c.image||CHAR_DIR+c.ID+".png";const im=document.createElement("img");im.className="av"+(sil?" sil":"");im.alt="";im.src=src;
-im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" sil":"");d.textContent=ICON[c.ability]||"👤";im.replaceWith(d)};return im}
+function avatar(c,sil,sm){const src=c.image||CHAR_DIR+c.ID+".png";const im=document.createElement("img");im.className="av"+(sil?" sil":"")+(sm?" sm":"");im.alt="";im.src=src;
+im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" sil":"")+(sm?" sm":"");d.textContent=ICON[c.ability]||"👤";im.replaceWith(d)};return im}
 function renderHome(){if(!owned(SV.sel))SV.sel=chars[0].ID;$("coinv").textContent="🪙 "+SV.coins;const box=$("hpick");box.innerHTML="";
 chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===mySel()?" on":"");b.appendChild(avatar(c,false));
 const t=document.createElement("span");t.textContent=c.name+"（"+abN(c)+"）";b.appendChild(t);b.onclick=()=>{SV.sel=c.ID;persist();renderHome()};box.appendChild(b)})}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
+const descHtml=(c,t)=>{t=String(t||"");if(c.ability==="sleep"&&!t.includes("（パッシブ）"))t=t.replace("美鈴はお手付き中","（パッシブ）美鈴はお手付き中");
+return esc(t).replace(/（(パッシブ|アクティブ|自動発動)）/g,(m,k)=>{const x=Object.values(TAGS).find(y=>y[0]===k);return`<span class="tg" style="color:${x[1]}">${m}</span>`})};
 const tagHtml=c=>{const t=TAGS[ABIL[c.ability].t];return`<span class="tg" style="color:${t[1]}">（${t[0]}）</span>`};
 function openShop(){const sb=$("sbox");sb.innerHTML=`<h2 style="margin:0">🛒 ショップ　<small>🪙 ${SV.coins}</small></h2><div class="sg" id="sgrid"></div><div class="center"><button class="main" id="sclose">閉じる</button></div>`;
 const g=$("sgrid");chars.forEach(c=>{const has=owned(c.ID),p=priceOf(c),d=document.createElement("div");d.className="si";d.appendChild(avatar(c,!has));
 const n=document.createElement("b");n.textContent=has?c.name:"？？？";d.appendChild(n);
-const a=document.createElement("small");a.innerHTML="<b>"+esc(abN(c))+"</b><br>"+tagHtml(c)+(has?esc(abD(c)):esc(c.ability_desc_shop||"（未開放）"));d.appendChild(a);
+const a=document.createElement("small");a.innerHTML="<b>"+esc(abN(c))+"</b><br>"+tagHtml(c)+(has?descHtml(c,abD(c)):descHtml(c,c.ability_desc_shop||"（未開放）"));d.appendChild(a);
 if(has){const o=document.createElement("small");o.textContent="✅ 所持";d.appendChild(o)}
 else{const b=document.createElement("button");b.className="zb";b.textContent="🪙 "+p+" で開放";b.disabled=SV.coins<p;b.onclick=()=>{if(SV.coins<p)return;SV.coins-=p;SV.owned.push(c.ID);persist();renderHome();openShop()};d.appendChild(b)}
 g.appendChild(d)});$("sclose").onclick=()=>{$("shop").hidden=true};$("shop").hidden=false}
