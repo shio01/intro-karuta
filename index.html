@@ -70,6 +70,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .si{border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
 .si .av{width:72px;height:72px;font-size:48px}
 .si small{color:var(--mut)}
+.tg{font-weight:700}
 #result{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
 #rbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
 #rbox td{padding:6px 4px}
@@ -140,7 +141,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.0 (2026-12-01)";
+const VERSION="3.2 (2026-12-01)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -426,13 +427,13 @@ chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button"
 b.appendChild(avatar(c,false));
 const t=document.createElement("span");t.textContent=c.name+"（"+abN(c)+"）";b.appendChild(t);
 b.onclick=()=>update(ref(db,`rooms/${code}/players/${uid}`),{ch:c.ID}).catch(()=>{});l.appendChild(b)})}
-const ch=charOf(cur);$("cdesc").textContent="キャラを選んでね。あなたの能力：「"+abN(ch)+"」["+TYPE_LABEL[ABIL[ch.ability].t]+"] "+abD(ch)+(ch.explain?"　"+ch.explain:"")}
+const ch=charOf(cur);$("cdesc").innerHTML="キャラを選んでね。あなたの能力：<b>「"+esc(abN(ch))+"」</b><br>"+tagHtml(ch)+esc(abD(ch)+(ch.explain?"　"+ch.explain:""))}
 
 // ---- スキルの使用 ----
 function abilityBtn(){if(!room||!room.players)return;const b=$("abtn"),gg=$("gaug"),me=room.players[uid];
 if(!me||room.state==="lobby"){b.hidden=true;gg.textContent="";return}
 const c=charOf(me.ch),a=ABIL[c.ability],n=gaugeNow(uid);
-gg.textContent=c.name+"「"+abN(c)+"」["+TYPE_LABEL[a.t]+"]"+(a.t!=="passive"?"　⚡"+"■".repeat(n)+"□".repeat(GAUGE_MAX-n)+" "+n+"/"+GAUGE_MAX:"");
+gg.textContent=c.name+"「"+abN(c)+"」"+(a.t!=="passive"?"　⚡"+"■".repeat(n)+"□".repeat(GAUGE_MAX-n)+" "+n+"/"+GAUGE_MAX:"");
 if(a.t!=="active"){b.hidden=true;return}
 b.hidden=false;const r=room.round,can=room.state==="playing"&&!roundDone(r)&&now()>=room.startAt&&n>=GAUGE_MAX&&!(me.us&&me.us[r])&&usedRound!==r;
 const sg=c.ability==="sign"&&signMode;b.textContent=sg?"📌 札を選んでね（キャンセル）":abN(c)+"を使う";b.disabled=!(can||sg)}
@@ -484,10 +485,12 @@ im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" si
 function renderHome(){if(!owned(SV.sel))SV.sel=chars[0].ID;$("coinv").textContent="🪙 "+SV.coins;const box=$("hpick");box.innerHTML="";
 chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===mySel()?" on":"");b.appendChild(avatar(c,false));
 const t=document.createElement("span");t.textContent=c.name+"（"+abN(c)+"）";b.appendChild(t);b.onclick=()=>{SV.sel=c.ID;persist();renderHome()};box.appendChild(b)})}
+const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
+const tagHtml=c=>{const t=TAGS[ABIL[c.ability].t];return`<span class="tg" style="color:${t[1]}">（${t[0]}）</span>`};
 function openShop(){const sb=$("sbox");sb.innerHTML=`<h2 style="margin:0">🛒 ショップ　<small>🪙 ${SV.coins}</small></h2><div class="sg" id="sgrid"></div><div class="center"><button class="main" id="sclose">閉じる</button></div>`;
 const g=$("sgrid");chars.forEach(c=>{const has=owned(c.ID),p=priceOf(c),d=document.createElement("div");d.className="si";d.appendChild(avatar(c,!has));
 const n=document.createElement("b");n.textContent=has?c.name:"？？？";d.appendChild(n);
-const a=document.createElement("small");a.textContent=has?abN(c)+"（"+TYPE_LABEL[ABIL[c.ability].t]+"）："+abD(c):"未開放";d.appendChild(a);
+const a=document.createElement("small");a.innerHTML=has?"<b>"+esc(abN(c))+"</b><br>"+tagHtml(c)+esc(abD(c)):(c.ability_desc_shop?tagHtml(c)+esc(c.ability_desc_shop):"未開放");d.appendChild(a);
 if(has){const o=document.createElement("small");o.textContent="✅ 所持";d.appendChild(o)}
 else{const b=document.createElement("button");b.className="zb";b.textContent="🪙 "+p+" で開放";b.disabled=SV.coins<p;b.onclick=()=>{if(SV.coins<p)return;SV.coins-=p;SV.owned.push(c.ID);persist();renderHome();openShop()};d.appendChild(b)}
 g.appendChild(d)});$("sclose").onclick=()=>{$("shop").hidden=true};$("shop").hidden=false}
