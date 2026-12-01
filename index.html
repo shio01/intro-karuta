@@ -141,7 +141,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.2 (2026-12-01)";
+const VERSION="3.3 (2026-12-01)";
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -490,7 +490,7 @@ const tagHtml=c=>{const t=TAGS[ABIL[c.ability].t];return`<span class="tg" style=
 function openShop(){const sb=$("sbox");sb.innerHTML=`<h2 style="margin:0">🛒 ショップ　<small>🪙 ${SV.coins}</small></h2><div class="sg" id="sgrid"></div><div class="center"><button class="main" id="sclose">閉じる</button></div>`;
 const g=$("sgrid");chars.forEach(c=>{const has=owned(c.ID),p=priceOf(c),d=document.createElement("div");d.className="si";d.appendChild(avatar(c,!has));
 const n=document.createElement("b");n.textContent=has?c.name:"？？？";d.appendChild(n);
-const a=document.createElement("small");a.innerHTML=has?"<b>"+esc(abN(c))+"</b><br>"+tagHtml(c)+esc(abD(c)):(c.ability_desc_shop?tagHtml(c)+esc(c.ability_desc_shop):"未開放");d.appendChild(a);
+const a=document.createElement("small");a.innerHTML="<b>"+esc(abN(c))+"</b><br>"+tagHtml(c)+(has?esc(abD(c)):esc(c.ability_desc_shop||"（未開放）"));d.appendChild(a);
 if(has){const o=document.createElement("small");o.textContent="✅ 所持";d.appendChild(o)}
 else{const b=document.createElement("button");b.className="zb";b.textContent="🪙 "+p+" で開放";b.disabled=SV.coins<p;b.onclick=()=>{if(SV.coins<p)return;SV.coins-=p;SV.owned.push(c.ID);persist();renderHome();openShop()};d.appendChild(b)}
 g.appendChild(d)});$("sclose").onclick=()=>{$("shop").hidden=true};$("shop").hidden=false}
