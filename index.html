@@ -66,8 +66,21 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .av.sm{width:26px;height:26px;font-size:17px;border-radius:6px;margin-right:4px}
 .players span{display:inline-flex;align-items:center}
 #left{font-size:28px;font-weight:800;color:var(--acc);line-height:1}
+.hud{display:flex;gap:12px;align-items:flex-start}.hl{flex:1;min-width:0}
+#sb{border-collapse:separate;border-spacing:0;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:210px;flex:0 0 auto}
+#sb td{padding:3px 8px;vertical-align:middle}#sb td.sc{font-weight:800;font-size:20px;text-align:right}#sb small{color:var(--mut);margin-left:6px}
+@media(max-width:700px){.hud{flex-direction:column}#sb{width:100%}}
 .av.sil{filter:brightness(0);opacity:.8}
 #shop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:21;display:flex;align-items:center;justify-content:center;padding:16px}
+#skin{position:fixed;left:0;right:0;top:34%;pointer-events:none;z-index:29}
+.sk-band{height:18vh;min-height:110px;display:flex;align-items:center;gap:3vw;padding:0 6vw;background:linear-gradient(90deg,rgba(0,0,0,.88),var(--sc,#e8742a) 130%);color:#fff;transform:skewY(-3deg);animation:skin 1.9s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:0 0 30px rgba(0,0,0,.5)}
+.sk-band>*{transform:skewY(3deg)}
+.sk-ic{height:min(26vh,190px);width:min(26vh,190px);margin-top:-5vh;display:flex;align-items:center;justify-content:center;font-size:84px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.22);border:3px solid #fff;flex:0 0 auto}
+.sk-ic img{width:100%;height:100%;object-fit:cover}
+.sk-txt small{display:block;font-size:min(4vw,18px);opacity:.9}
+.sk-txt b{display:block;font-size:min(9vw,52px);font-style:italic;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.sk-txt span{font-size:min(4vw,18px);opacity:.9}
+@keyframes skin{0%{transform:translateX(-110%) skewY(-3deg)}14%{transform:translateX(0) skewY(-3deg)}86%{transform:translateX(0) skewY(-3deg)}100%{transform:translateX(110%) skewY(-3deg)}}
 #dark{position:fixed;z-index:18;pointer-events:none}
 #dark[hidden]{display:none}
 #bpick{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:22;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -113,18 +126,18 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
  <div class="row"><label for="qn">出題数（部屋を作る人が設定）</label><input id="qn" type="number" min="1" max="96" value="20" style="max-width:90px"></div>
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
- <div class="row"><button class="zb" id="citest">カットイン確認</button></div>
+ <div class="row"><button class="zb" id="citest">カットイン確認</button> <button class="zb" id="sktest">スキルカットイン確認</button></div>
  <div class="ver" id="ver"></div>
 </section>
 <section id="room" hidden>
- <div class="hud">
+ <div class="hud"><div class="hl">
   <div class="bar"><div id="roomcode"></div><div><button class="zb" id="zout">－</button> <button class="zb" id="zfit">全体</button> <button class="zb" id="zin">＋</button></div><div id="left"></div></div>
-  <div class="players" id="players"></div>
   <div id="bonus"></div>
   <div id="gaug" style="font-size:13px;margin-bottom:6px"></div>
   <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"><button class="main" id="abtn" hidden style="padding:6px 14px;font-size:14px"></button></div>
   <div class="row" id="stamps" style="margin-bottom:6px;gap:6px"><button class="zb" data-e="👏">👏</button><button class="zb" data-e="🔥">🔥</button><button class="zb" data-e="😂">😂</button><button class="zb" data-e="😭">😭</button><button class="zb" data-e="👀">👀</button><button class="zb" data-e="🎉">🎉</button></div>
   <div class="status" id="st"></div>
+ </div><table id="sb"></table>
  </div>
  <div id="chars" hidden><div class="row" id="chlist"></div><div id="cdesc"></div></div>
  <div class="info" id="info"></div>
@@ -138,6 +151,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 <div id="cutin" hidden><div class="ci-band"><img class="ci-img" id="ciimg" alt=""><div class="ci-txt"><b id="ci1"></b><span id="ci2"></span></div></div></div>
 <div id="shop" hidden><div id="sbox"></div></div>
 <div id="dark" hidden></div>
+<div id="skin" hidden><div class="sk-band"><div class="sk-ic" id="skic"></div><div class="sk-txt"><small id="sk0"></small><b id="sk1"></b><span id="sk2"></span></div></div></div>
 <div id="bpick" hidden><div id="bbox"></div></div>
 <div id="fx"></div>
 <script type="module">
@@ -149,9 +163,10 @@ import {FIREBASE_CONFIG,SOURCES} from "./config.js";
 const AUDIO_DIR="https://pub-8b7358cdd5c543899a63eec2e7f040d4.r2.dev/";
 const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
-const UC={noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
+const UC={lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.6 (2026-12-02)";
+const VERSION="3.7 (2026-12-02)";
+const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),db=getDatabase(app);
@@ -194,7 +209,7 @@ await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startA
 say("");enter()}catch(e){say("エラー: "+e.message)}};
 $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,8000,LOGIN_ERR);
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
-if(!s.exists())return say("部屋が見つかりません");setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
+if(!s.exists())return say("部屋が見つかりません");{const ps=s.val().players||{};if(!ps[uid]&&Object.keys(ps).length>=MAX_PLAYERS)return say("満員です（最大"+MAX_PLAYERS+"人）")}setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
 await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:mySel()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
 function enter(){$("home").hidden=true;$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
@@ -263,8 +278,9 @@ if(room.state==="ended"){const B=bonusResult();Object.entries(B.pts).forEach(([i
 buildBoard();const mk=markedSet();
 Object.entries(cardEl).forEach(([id,b])=>{b.className="card"+(kira.includes(id)&&room.state!=="lobby"?" kira":"")+(mk.has(id)&&room.state!=="lobby"?" mk":"")+(dimSet&&dimSet.has(id)?" dim":"")+(owner[id]?(owner[id]===uid?" you":" other"):"")});
 $("roomcode").textContent="合言葉 "+code;$("left").textContent="残り "+(quiz.length-SIM.R)+" 問";
-const p=$("players");p.innerHTML="";Object.entries(room.players||{}).sort((a,b)=>(score[b[0]]||0)-(score[a[0]]||0)).forEach(([id,v])=>{
-const s=document.createElement("span"),cc=charOf(v.ch),av=avatar(cc,false,true);av.title=cc.name;s.appendChild(av);s.appendChild(document.createTextNode((id===room.host?"👑 ":"")+v.name+" "+(score[id]||0)+(id===uid?"（あなた）":"")+charTag(id,v)));p.appendChild(s)});
+const sb=$("sb");sb.innerHTML="";Object.entries(room.players||{}).sort((a,b)=>(score[b[0]]||0)-(score[a[0]]||0)).forEach(([id,v])=>{const tr=document.createElement("tr"),cc=charOf(v.ch),t1=document.createElement("td"),av=avatar(cc,false,true);av.title=cc.name;t1.appendChild(av);
+const t2=document.createElement("td");t2.textContent=(id===room.host?"👑 ":"")+v.name+(id===uid?"（あなた）":"");const gt=charTag(id,v);if(gt){const sm=document.createElement("small");sm.textContent=gt;t2.appendChild(sm)}
+const t3=document.createElement("td");t3.className="sc";t3.textContent=score[id]||0;tr.append(t1,t2,t3);sb.appendChild(tr)});
 $("grid").classList.toggle("blur",room.state==="lobby");
 $("bonus").textContent=(room.bonus&&room.bonus.length&&room.state!=="lobby")?"🎁 今回のボーナス："+room.bonus.map(bonusText).join(" ／ "):"";
 $("start").hidden=!(room.host===uid&&room.state==="lobby");$("resbtn").hidden=room.state!=="ended"}
@@ -338,7 +354,7 @@ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.
 const nrm=u=>String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"");
 const UNIT_BONUS={noctchill:["ノクチル","ノクチルマスター"],lantica:["L'Antica","ランティカマスター"],shhis:["SHHis","シーズマスター"],alstroemeria:["アルストロメリア","アルストロメリアマスター"],straylight:["ストレイライト","ストレイライトマスター"],illuminationstars:["イルミネーションスターズ","イルミネーションスターズマスター"],cometik:["コメティック","コメティックマスター"],houkagoclimaxgirls:["放課後クライマックスガールズ","放課後クライマックスガールズマスター"]};
 function bonusInfo(b){if(b.t==="unit"){const x=UNIT_BONUS[nrm(b.u)]||[b.u,b.u+"マスター"];return{name:x[1],desc:x[0]+"札を単独で最多取得",cond:b.u+"を単独で最多取得"}}
-return{name:"スロウリィ",desc:"一番時間がかかった取得をした人",cond:"最遅取得"}}
+return{name:"ガン見",desc:"一番時間がかかった取得をした人",cond:"最遅取得"}}
 function bonusText(b){const i=bonusInfo(b);return"【"+i.name+"】"+i.desc+" +"+b.p+"点"}
 const BONUS_EXCLUDE=["shinycolors","pjrefrac7ions","others"];
 function makeBonus(quiz){const cnt={};quiz.forEach(id=>{const u=songOf(id).unit,k=nrm(u);if(u&&!BONUS_EXCLUDE.includes(k)){cnt[k]=cnt[k]||{u,n:0};cnt[k].n++}});
@@ -440,7 +456,7 @@ if(x.stolen)s="⚡ 競り勝つ！ "+nm(x.stolen.to)+" が "+nm(x.stolen.from)+"
 const evSeen=new Set();let evInit=false;
 function autoEvents(){SIM.events.forEach(e=>{const k=e.r+":"+e.uid+":"+e.k;if(evSeen.has(k))return;evSeen.add(k);if(!evInit||e.k==="giriWin")return;
 const p=room.players&&room.players[e.uid];if(!p)return;const c=charOf(p.ch),who=e.uid===uid?"あなた":p.name;
-toast((e.k==="chance"?"🍀 ":"👂 ")+who+" の「"+abN(c)+"」が発動！"+(e.k==="chance"?"（次の問題は得点+1）":"（次の2問は曲が止まらない）"))});evInit=true}
+skillCutIn(c,who,abN(c),e.k==="chance"?"次の問題は得点+1":"次の2問は曲が止まらない",skCol(e.k))});evInit=true}
 
 // ---- ロビーでのキャラ選択 ----
 function renderChars(){const box=$("chars");box.hidden=room.state!=="lobby";if(box.hidden)return;
@@ -499,13 +515,13 @@ keep=new Set([ans,...shuffle(room.deck.filter(id=>id!==ans&&!taken.has(id))).sli
 dimSet=new Set(room.deck.filter(id=>!keep.has(id)));Object.entries(cardEl).forEach(([id,b])=>b.classList.toggle("dim",dimSet.has(id)))}
 function fxCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const f=p.fx;if(!f||fxSeen[id]===f.n)return;fxSeen[id]=f.n;if(now()-f.t>4000)return;
 const c=charOf(p.ch),a=ABIL[f.k],who=id===uid?"あなた":p.name;
-toast(f.via?who+" が「"+abN(c)+"」で「"+(a?a.n:f.k)+"」を発動！":who+" が「"+abN(c)+"」を発動！");
+if(a)skillCutIn(c,who,f.via?abN(c)+"→"+a.n:abN(c),skSub(f.k),skCol(f.k));
 if(f.k==="daiPunch")fly("💢","台パン！");
 if(f.k==="look"&&id!==uid&&room.state==="playing"){setDark(true);toast("👀 視界が狭くなった！札を押すと解除")}
 if(f.k==="sleep"&&id!==uid){const dur=f.dur||SLEEP_MS;frozenUntil=f.t+dur;$("st").textContent="😴 のんびり… 少しの間、押せません";
 setTimeout(()=>{if(room.round===f.r&&room.state==="playing"&&!roundDone(f.r)&&now()>=frozenUntil&&!locked)$("st").textContent="🎵 この曲はどれ？"},dur+100)}})}
 let dark=false,blind=false,dpx=0,dpy=0;
-function darkDraw(){const d=$("dark"),r=vp.getBoundingClientRect(),R=Math.round(Math.max(110,170*S)),x=(dpx||r.left+r.width/2)-r.left,y=(dpy||r.top+r.height/2)-r.top;
+function darkDraw(){const d=$("dark"),r=vp.getBoundingClientRect(),R=Math.round(Math.max(220,340*S)),x=(dpx||r.left+r.width/2)-r.left,y=(dpy||r.top+r.height/2)-r.top;
 d.style.left=r.left+"px";d.style.top=r.top+"px";d.style.width=r.width+"px";d.style.height=r.height+"px";
 d.style.background=blind?"#000":`radial-gradient(circle ${R}px at ${x}px ${y}px,transparent 0,transparent ${Math.round(R*.55)}px,rgba(0,0,0,.97) ${R}px)`}
 function darkRefresh(){const on=dark||blind;$("dark").hidden=!on;if(on)darkDraw()}
@@ -513,6 +529,12 @@ function setDark(on){dark=on;darkRefresh()}
 function setBlind(on){blind=on;darkRefresh()}
 window.addEventListener("pointermove",e=>{if(dark){dpx=e.clientX;dpy=e.clientY;darkDraw()}},{passive:true});
 window.addEventListener("resize",()=>{if(dark||blind)darkDraw()});
+let skT;
+function skillCutIn(c,name,title,sub,col){const el=$("skin"),ic=$("skic");el.style.setProperty("--sc",col);ic.innerHTML="";const im=document.createElement("img");im.src=c.image||CHAR_DIR+c.ID+".png";im.onerror=()=>{ic.innerHTML="";ic.textContent=ICON[c.ability]||"👤"};ic.appendChild(im);
+$("sk0").textContent=name;$("sk1").textContent=title;$("sk2").textContent=sub||"";el.hidden=false;const band=el.firstElementChild;band.style.animation="none";void band.offsetWidth;band.style.animation="";
+clearTimeout(skT);skT=setTimeout(()=>{el.hidden=true},2000);sting()}
+const skCol=k=>TAGS[ABIL[k].t][1],skSub=k=>"（"+TAGS[ABIL[k].t][0]+"）";
+function testSkillCutIn(){const c=charOf(mySel());unlock();skillCutIn(c,"テスト",abN(c),skSub(c.ability),skCol(c.ability))}
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2700)}
 // ---- お手つき通知 ----
 const missSeen={};
@@ -573,7 +595,7 @@ bh+coinLine()+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/10
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 $("ver").textContent="ver. "+VERSION;
-$("citest").onclick=testCutIn;$("shopb").onclick=openShop;loadChars().then(renderHome);
+$("citest").onclick=testCutIn;$("sktest").onclick=testSkillCutIn;$("shopb").onclick=openShop;loadChars().then(renderHome);
 setInterval(drawCursors,1000);
 </script>
 </body>
