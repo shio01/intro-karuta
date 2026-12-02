@@ -56,21 +56,20 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .card.mk::before{content:"📌";position:absolute;top:2px;left:4px;font-size:22px;z-index:2}
 .toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 18px;border-radius:99px;z-index:28;pointer-events:none;font-weight:700;animation:ttf 2.6s forwards;max-width:92vw;text-align:center}
 @keyframes ttf{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
-#chars{position:fixed;right:0;bottom:0;top:200px;width:50vw;z-index:15;overflow:auto;background:var(--card);border-left:2px solid var(--line);box-shadow:-6px 0 20px rgba(0,0,0,.12)}
-#chars[hidden]{display:none}
-#chars .cin{position:relative;z-index:1;padding:16px 20px}
-#chars .cbg{position:absolute;right:0;bottom:0;height:100%;max-width:100%;object-fit:contain;object-position:right bottom;opacity:.17;pointer-events:none;z-index:0}
-#chars .cbg[hidden]{display:none}
+#hchars{position:fixed;right:0;bottom:0;top:0;width:50vw;z-index:5;overflow:auto;background:var(--card);border-left:2px solid var(--line);box-shadow:-6px 0 20px rgba(0,0,0,.12)}
+#hchars .cin{position:relative;z-index:1;padding:20px 24px}
+#hchars .cbg{position:absolute;right:0;bottom:0;height:100%;max-width:100%;object-fit:contain;object-position:right bottom;opacity:.17;pointer-events:none;z-index:0}
+#hchars .cbg[hidden]{display:none}
 .ctitle{font-size:14px;color:var(--mut);margin-bottom:8px;font-weight:700}
-#chars .row{flex-wrap:wrap;gap:8px;margin-bottom:14px}
-#chars .chb{flex-direction:column;width:88px;padding:6px 4px;gap:4px;text-align:center;font-size:12px}
-#chars .chb .av{width:56px;height:56px;font-size:34px}
-#cname{font-size:30px;font-weight:800;line-height:1.2}
-#cskill{font-size:20px;font-weight:800;color:var(--acc);margin:6px 0}
-#cdtxt{font-size:15px;line-height:1.7;color:var(--fg)}
-#start.stfix{position:fixed;left:25vw;bottom:24px;transform:translateX(-50%);z-index:16;font-size:20px;padding:14px 36px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+#hchars .row{flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#hchars .chb{flex-direction:column;width:88px;padding:6px 4px;gap:4px;text-align:center;font-size:12px}
+#hchars .chb .av{width:56px;height:56px;font-size:34px}
+#cname{font-size:32px;font-weight:800;line-height:1.2;color:var(--fg)}
+#cskill{font-size:22px;font-weight:800;color:var(--acc);margin:6px 0}
+#cdtxt{font-size:16px;line-height:1.7;color:var(--fg)}
 #start:disabled{opacity:.6;cursor:default}
-@media(max-width:700px){#chars{width:100%;top:auto;height:55vh}#start.stfix{left:50%;bottom:calc(55vh + 12px)}}
+body.onhome main{max-width:none;margin:0;padding:16px calc(50vw + 16px) 16px 16px}
+@media(max-width:700px){#hchars{position:static;width:100%;height:auto;margin-top:12px;border:2px solid var(--line);border-radius:12px;overflow:hidden}body.onhome main{padding:16px}#hchars .cbg{height:100%}}
 .chb{display:flex;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer;text-align:left}
 .chb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
@@ -142,20 +141,20 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 [hidden]{display:none!important}
 </style>
 </head>
-<body>
+<body class="onhome">
 <main>
 <h1>🎴 イントロかるた</h1>
 <section id="home" style="max-width:520px">
  <div class="status" id="msg" hidden></div>
  <div class="row"><input id="name" placeholder="ニックネーム" maxlength="10"></div>
- <div class="row"><b>キャラ</b><span id="coinv" style="flex:1"></span><button class="zb" id="shopb">🛒 ショップ</button></div>
- <div id="hpick" class="row" style="flex-wrap:wrap;gap:6px"></div>
+ <div class="row"><b>キャラは右で選択</b><span id="coinv" style="flex:1"></span><button class="zb" id="shopb">🛒 ショップ</button></div>
  <div class="row"><button class="tab on" data-m="gakumas">学マスモード</button><button class="tab" data-m="shiny">シャニマスモード</button></div>
  <div class="row"><label for="qn">出題数（部屋を作る人が設定）</label><input id="qn" type="number" min="1" max="96" value="20" style="max-width:90px"></div>
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
  <div class="row"><button class="zb" id="citest">カットイン確認</button> <button class="zb" id="sktest">スキルカットイン確認</button></div>
  <div class="ver" id="ver"></div>
+ <div id="hchars"><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div class="row" id="hlist"></div><div id="cdesc"></div></div></div>
 </section>
 <section id="room" hidden>
  <div class="hud"><div class="hl">
@@ -167,8 +166,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
   <div class="status" id="st"></div>
  </div><table id="sb"></table>
  </div>
- <div id="chars" hidden><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div class="row" id="chlist"></div><div id="cdesc"></div></div></div>
- <div class="info" id="info"></div>
+  <div class="info" id="info"></div>
  <div id="vp"><div id="sizer"><div id="board"><div class="grid" id="grid"></div><div id="cur"></div></div></div></div>
  <div class="center"><button class="main" id="start" hidden>スタート</button> <button class="main" id="resbtn" hidden>結果を見る</button></div>
 </section>
@@ -194,7 +192,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.16 (2026-12-02)";
+const VERSION="3.17 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -240,7 +238,7 @@ $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,800
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
 if(!s.exists())return say("部屋が見つかりません");{const ps=s.val().players||{};if(!ps[uid]&&Object.keys(ps).length>=MAX_PLAYERS)return say("満員です（最大"+MAX_PLAYERS+"人）")}setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
 await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:mySel()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
-function enter(){$("home").hidden=true;loadAssets();$("room").hidden=false;
+function enter(){$("home").hidden=true;document.body.classList.remove("onhome");loadAssets();$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
 onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
@@ -254,7 +252,7 @@ if(lastHost&&h!==lastHost)toast(h===uid?"👑 あなたが新しいホストに�
 if(!h||!P[h]||P[h].off!==true||!P[uid]||P[uid].off===true)return;
 const heirs=Object.keys(P).filter(id=>id!==h&&P[id].off!==true).sort();if(heirs[0]!==uid||Date.now()-hostTry<4000)return;hostTry=Date.now();
 update(ref(db,"rooms/"+code),{host:uid}).catch(()=>{})}
-function sync(){SIM=sim();hostCheck();dpWatch();setMode(room.mode);render();missCheck();renderChars();abilityBtn();fxCheck();autoEvents();
+function sync(){SIM=sim();hostCheck();dpWatch();setMode(room.mode);render();missCheck();abilityBtn();fxCheck();autoEvents();
 if(room.state==="preview"&&!previewShown){previewShown=true;announceBonus();previewTimers()}
 const r=room.round,w=(room.win||{})[r];
 if(room.state==="playing"&&r!==lastRound){lastRound=r;startRound(r)}
@@ -345,7 +343,7 @@ const t3=document.createElement("td");t3.className="sc";t3.textContent=score[id]
 $("grid").classList.toggle("blur",room.state==="lobby");
 $("bonus").textContent=(room.bonus&&room.bonus.length&&room.state!=="lobby")?"🎁 今回のボーナス："+room.bonus.map(bonusText).join(" ／ "):"";
 {const pl=Object.values(room.players||{}).filter(p=>!p.off),rdy=pl.filter(p=>p.rd).length,st=$("start");
-st.hidden=!(room.host===uid&&room.state==="lobby");st.disabled=rdy<pl.length;st.textContent=rdy<pl.length?"読み込み待ち… "+rdy+"/"+pl.length:"スタート";st.classList.toggle("stfix",room.state==="lobby")}
+st.hidden=!(room.host===uid&&room.state==="lobby");st.disabled=rdy<pl.length;st.textContent=rdy<pl.length?"読み込み待ち… "+rdy+"/"+pl.length:"スタート";}
 $("resbtn").hidden=room.state!=="ended"}
 function showInfo(c){const k=Object.keys(c).filter(x=>!COMMON.includes(x)&&c[x]);
 $("info").innerHTML=(c.image?`<img src="${esc(c.image)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;float:right;margin-left:10px">`:"")+
@@ -522,19 +520,6 @@ const p=room.players&&room.players[e.uid];if(!p)return;const c=charOf(p.ch),who=
 queueSk(c,who,abN(c),e.k==="chance"?"次の問題は得点+1":"次の2問は曲が止まらない",skCol(e.k))});evInit=true}
 
 // ---- ロビーでのキャラ選択 ----
-function renderChars(){const box=$("chars");box.hidden=room.state!=="lobby";if(box.hidden)return;
-if(innerWidth>700){const h=document.querySelector(".hud");box.style.top=Math.max(0,Math.round(h.getBoundingClientRect().bottom))+"px"}else box.style.top="";
-const cur=room.players?.[uid]?.ch||defCh(),l=$("chlist");
-if(l.dataset.k!==cur+"|"+chars.length+"|"+SV.owned.length){l.dataset.k=cur+"|"+chars.length+"|"+SV.owned.length;l.innerHTML="";
-chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===cur?" on":"");
-b.appendChild(avatar(c,false));
-const t=document.createElement("span");t.textContent=c.name;b.appendChild(t);
-b.onclick=()=>update(ref(db,`rooms/${code}/players/${uid}`),{ch:c.ID}).catch(()=>{});l.appendChild(b)})}
-const ch=charOf(cur),bg=$("cbg");
-if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hidden=false};bg.onerror=()=>{bg.hidden=true};bg.src=cutinSrc(ch)}
-$("cdesc").innerHTML='<div id="cname">'+esc(ch.name)+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cdtxt">'+tagHtml(ch)+descHtml(ch,abD(ch)+(ch.explain?"　"+ch.explain:""))+'</div>'}
-window.addEventListener("resize",()=>{if(room&&room.state==="lobby")renderChars()});
-
 // ---- スキルの使用 ----
 function abilityBtn(){if(!room||!room.players)return;if(room.state!=="playing"){if(dark)setDark(false);if(blind)setBlind(false)}else if(blind&&roundDone(room.round))setBlind(false);const b=$("abtn"),gg=$("gaug"),me=room.players[uid];
 if(!me||room.state==="lobby"){b.hidden=true;gg.textContent="";return}
@@ -646,9 +631,12 @@ const priceOf=c=>c.ID===chars[0].ID?0:(c.price!==undefined&&c.price!==""&&!isNaN
 const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
 function avatar(c,sil,sm){const src=c.image||CHAR_DIR+c.ID+".png";const im=document.createElement("img");im.className="av"+(sil?" sil":"")+(sm?" sm":"");im.alt="";im.src=src;
 im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" sil":"")+(sm?" sm":"");d.textContent=ICON[c.ability]||"👤";im.replaceWith(d)};return im}
-function renderHome(){if(!owned(SV.sel))SV.sel=chars[0].ID;$("coinv").textContent="🪙 "+SV.coins;const box=$("hpick");box.innerHTML="";
-chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===mySel()?" on":"");b.appendChild(avatar(c,false));
-const t=document.createElement("span");t.textContent=c.name+"（"+abN(c)+"）";b.appendChild(t);b.onclick=()=>{SV.sel=c.ID;persist();renderHome()};box.appendChild(b)})}
+function renderHome(){if(!owned(SV.sel))SV.sel=chars[0].ID;$("coinv").textContent="🪙 "+SV.coins;const l=$("hlist"),cur=mySel();l.innerHTML="";
+chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===cur?" on":"");b.appendChild(avatar(c,false));
+const t=document.createElement("span");t.textContent=c.name;b.appendChild(t);b.onclick=()=>{SV.sel=c.ID;persist();renderHome()};l.appendChild(b)});
+const ch=charOf(cur),bg=$("cbg");
+if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hidden=false};bg.onerror=()=>{bg.hidden=true};bg.src=cutinSrc(ch)}
+$("cdesc").innerHTML='<div id="cname">'+esc(ch.name)+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cdtxt">'+tagHtml(ch)+descHtml(ch,abD(ch)+(ch.explain?"　"+ch.explain:""))+'</div>'}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
 const descHtml=(c,t)=>{t=String(t||"");if(c.ability==="sleep"&&!t.includes("（パッシブ）"))t=t.replace("美鈴はお手付き中","（パッシブ）美鈴はお手付き中");
 return esc(t).replace(/（(パッシブ|アクティブ|自動発動)）/g,(m,k)=>{const x=Object.values(TAGS).find(y=>y[0]===k);return`<span class="tg" style="color:${x[1]}">${m}</span>`})};
