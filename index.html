@@ -68,7 +68,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #hchars .chb.lock{opacity:.9}
 #hchars .chb small{font-size:11px;color:var(--mut)}
 #cgauge{font-size:15px;font-weight:700;margin:4px 0 8px}
-#unlock{margin-top:14px}
+#gwrap{margin-bottom:12px}#gres{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}#gres .gb{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 28px;text-align:center;max-width:90vw;animation:gpop .5s cubic-bezier(.2,1.6,.4,1)}#gres .av{width:120px;height:120px;font-size:70px;margin:0 auto 8px}@keyframes gpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}.rvav{display:inline-flex;vertical-align:middle}
 #cname{font-size:32px;font-weight:800;line-height:1.2;color:var(--fg)}
 #cskill{font-size:22px;font-weight:800;color:var(--acc);margin:6px 0}
 #cdtxt{font-size:16px;line-height:1.7;color:var(--fg)}
@@ -158,7 +158,7 @@ body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64p
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
  <div class="row"><button class="zb" id="citest">カットイン確認</button> <button class="zb" id="sktest">スキルカットイン確認</button></div>
  <div class="ver" id="ver"></div>
- <div id="hchars"><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div class="row" id="hlist"></div><div id="cdesc"></div></div></div>
+ <div id="hchars"><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div id="gwrap"><button class="main" id="gbtn"></button></div><div class="row" id="hlist"></div><div id="cdesc"></div></div></div>
 </section>
 <section id="room" hidden>
  <div class="hud"><div class="hl">
@@ -179,7 +179,7 @@ body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64p
 <div id="bn" hidden><div id="bnbox"></div></div>
 <div id="review" hidden><div id="vbox"></div></div>
 <div id="cutin" hidden><div class="ci-band"><img class="ci-img" id="ciimg" alt=""><div class="ci-txt"><b id="ci1"></b><span id="ci2"></span></div></div></div>
-<div id="loading" hidden><div style="font-size:20px;font-weight:700">🎴 ロード中…</div><div id="ldbarw"><div id="ldbar"></div></div><div id="ldtxt" class="note"></div><button class="zb" id="ldskip">スキップ</button></div>
+<div id="loading"><div style="font-size:20px;font-weight:700">🎴 ロード中…</div><div id="ldbarw"><div id="ldbar"></div></div><div id="ldtxt" class="note"></div><button class="zb" id="ldskip">スキップ</button></div>
 <div id="dark" hidden></div>
 <div id="skin" hidden><div class="sk-band"><img class="sk-pic" id="skpic" alt="" hidden><div class="sk-txt"><small id="sk0"></small><b id="sk1"></b><span id="sk2"></span></div></div></div>
 <div id="bpick" hidden><div id="bbox"></div></div>
@@ -195,7 +195,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.18 (2026-12-02)";
+const VERSION="3.19 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -241,7 +241,7 @@ $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,800
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
 if(!s.exists())return say("部屋が見つかりません");{const ps=s.val().players||{};if(!ps[uid]&&Object.keys(ps).length>=MAX_PLAYERS)return say("満員です（最大"+MAX_PLAYERS+"人）")}setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
 await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:mySel()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
-function enter(){$("home").hidden=true;document.body.classList.remove("onhome");loadAssets();$("room").hidden=false;
+function enter(){$("home").hidden=true;document.body.classList.remove("onhome");markReady();$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
 onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
@@ -389,7 +389,7 @@ try{cueAudio.pause();cueAudio.currentTime=0;cueAudio.volume=vol;cueAudio.play().
 function cueSynth(){if(!ctx||!master)return;const t0=ctx.currentTime;[[0,.14,196],[.2,.14,196],[.4,.8,98]].forEach(([a,d,f])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sawtooth";o.frequency.value=f;
 g.gain.setValueAtTime(.0001,t0+a);g.gain.exponentialRampToValueAtTime(.35,t0+a+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d);o.connect(g).connect(master);o.start(t0+a);o.stop(t0+a+d+.05)})}
 function playReview(c){stop();audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.volume=vol}begin(c)}
-function showReview(c,w,r){const k=(room.kira||[]).includes(room.quiz[r]),who=w.uid===uid?"あなた":(room.players[w.uid]?.name||"誰か"),keys=Object.keys(c).filter(x=>!COMMON.includes(x)&&c[x]);
+function showReview(c,w,r){const k=(room.kira||[]).includes(room.quiz[r]),who=w.uid===uid?"あなた":(room.players[w.uid]?.name||"誰か"),keys=Object.keys(c).filter(x=>!COMMON.includes(x)&&x!=="unit"&&c[x]);
 $("vbox").innerHTML=`<div style="text-align:center">`+
 (c.image?`<img src="${esc(c.image)}" alt="" style="width:min(70vw,340px);aspect-ratio:1/1;object-fit:contain;border-radius:12px;background:rgba(128,128,128,.12)">`:`<div style="font-size:80px">🎵</div>`)+
 `<h2 style="margin:10px 0 4px">${esc(c.title)}</h2>`+keys.map(x=>`<div style="color:var(--mut)">${esc(LABELS[x]||x)}：${esc(c[x])}</div>`).join("")+
@@ -400,7 +400,7 @@ $("vbox").innerHTML=`<div style="text-align:center">`+
 $("okb").onclick=()=>{update(ref(db,`rooms/${code}/players/${uid}`),{ok:r}).catch(()=>{});$("okb").disabled=true};
 if($("skipb"))$("skipb").onclick=()=>{advancedRound=r;advance()};
 $("review").hidden=false;updReview(r)}
-function updReview(r){const rw=$("rvwho");if(rw)rw.innerHTML=rvLine(r);const P=Object.values(room.players||{}).filter(p=>!p.off),el=$("okc"),b=$("okb"),sc=$("skipc");if(sc)sc.hidden=room.host!==uid;if(el)el.textContent="OK "+P.filter(p=>p.ok===r).length+"/"+P.length;if(b&&room.players?.[uid]?.ok===r)b.disabled=true}
+function updReview(r){const rw=$("rvwho");if(rw){rw.innerHTML=rvLine(r);rw.querySelectorAll(".rvav").forEach(e=>{const p=(room.players||{})[e.dataset.id];if(p)e.appendChild(avatar(charOf(p.ch),false,true))})}const P=Object.values(room.players||{}).filter(p=>!p.off),el=$("okc"),b=$("okb"),sc=$("skipc");if(sc)sc.hidden=room.host!==uid;if(el)el.textContent="OK "+P.filter(p=>p.ok===r).length+"/"+P.length;if(b&&room.players?.[uid]?.ok===r)b.disabled=true}
 // ---- 僅差カットイン ----
 const CLOSE_MS=200;let closeShown=-2;
 function checkClose(r,w){if(closeShown===r)return;let best=null;
@@ -515,7 +515,7 @@ const hasA=(id,k)=>{const p=room&&room.players&&room.players[id];return !!p&&(ch
 const charTag=(id,v)=>{const c=charOf(v.ch),a=ABIL[c.ability];return a.t!=="passive"?" ⚡"+gaugeNow(id)+"/"+gMax(id):""};
 function rvLine(r){const x=SIM.rounds[r],P=room.players||{};if(!x)return"";const nm=id=>id===uid?"あなた":esc(P[id]?.name||"誰か");
 if(x.skip)return"💢 台パン！ 次の問題へ";
-let s=x.winners.map(id=>(id===uid?"✅ ":"💨 ")+nm(id)+" が取った！ +"+x.pts[id]+"点"+(x.ex[id].length?"（"+x.ex[id].map(esc).join("・")+"）":"")).join("<br>");
+let s=x.winners.map(id=>'<span class="rvav" data-id="'+esc(id)+'"></span>'+nm(id)+" が取った！ +"+x.pts[id]+"点"+(x.ex[id].length?"（"+x.ex[id].map(esc).join("・")+"）":"")).join("<br>");
 if(x.stolen)s="⚡ 競り勝つ！ "+nm(x.stolen.to)+" が "+nm(x.stolen.from)+" から札を奪った！<br>"+s;return s}
 const evSeen=new Set();let evInit=false;
 function autoEvents(){SIM.events.forEach(e=>{const k=e.r+":"+e.uid+":"+e.k;if(evSeen.has(k))return;evSeen.add(k);if(!evInit||e.k==="giriWin")return;
@@ -590,11 +590,14 @@ const voiceCache={};
 function preVoice(c){const u=voiceUrls(c);return new Promise(res=>{let i=0;const next=()=>{if(i>=u.length)return res();const a=new Audio(),url=u[i++];let d=false;const fin=ok=>{if(d)return;d=true;clearTimeout(t);if(ok){voiceCache[c.ID]=a;res()}else next()};
 const t=setTimeout(()=>fin(false),8000);a.preload="auto";a.addEventListener("canplaythrough",()=>fin(true),{once:true});a.addEventListener("error",()=>fin(false),{once:true});a.src=url;a.load()};next()})}
 function preImg(c){preCutin(c);const im=ciCache[c.ID];return new Promise(r=>{if(im.complete)return r();im.addEventListener("load",r);im.addEventListener("error",r)}).then(()=>im.decode?im.decode().catch(()=>{}):0)}
-function loadAssets(){const items=[];chars.forEach(c=>{items.push(()=>preImg(c));items.push(()=>preVoice(c))});
+let assetP=null;
+function preAv(c){return new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>r();im.src=c.image||CHAR_DIR+c.ID+".png"})}
+function loadAssets(){if(assetP)return assetP;return assetP=new Promise(resolve=>{const items=[];chars.forEach(c=>{items.push(()=>preAv(c));items.push(()=>preImg(c));items.push(()=>preVoice(c))});
 let done=0;const N=items.length,ov=$("loading");ov.hidden=false;
 const upd=()=>{$("ldbar").style.width=(N?done/N*100:100)+"%";$("ldtxt").textContent="読み込み中… "+done+" / "+N};upd();
-let fin=false;const end=()=>{if(fin)return;fin=true;ov.hidden=true;try{set(ref(db,`rooms/${code}/players/${uid}/rd`),true).catch(()=>{})}catch(e){}};const tm=setTimeout(end,25000);$("ldskip").onclick=end;
-Promise.all(items.map(f=>f().catch(()=>{}).then(()=>{done++;upd()}))).then(()=>{clearTimeout(tm);end()})}
+let fin=false;const end=()=>{if(fin)return;fin=true;ov.hidden=true;resolve()};const tm=setTimeout(end,25000);$("ldskip").onclick=end;
+Promise.all(items.map(f=>f().catch(()=>{}).then(()=>{done++;upd()}))).then(()=>{clearTimeout(tm);end()})})}
+const markReady=()=>loadAssets().then(()=>{try{set(ref(db,`rooms/${code}/players/${uid}/rd`),true).catch(()=>{})}catch(e){}});
 function playVoice(c){if(voiceCache[c.ID]){try{if(voiceA&&voiceA!==voiceCache[c.ID])voiceA.pause();const a=voiceCache[c.ID];voiceA=a;a.currentTime=0;a.volume=vol;a.play().catch(()=>{});return}catch(e){}}
 try{if(voiceA)voiceA.pause()}catch(e){}const u=voiceUrls(c);let i=0;const a=new Audio();voiceA=a;a.volume=vol;
 a.onerror=()=>{if(++i<u.length){a.src=u[i];a.play().catch(()=>{})}};a.src=u[0];a.play().catch(()=>{})}
@@ -625,12 +628,11 @@ fly("🙅",(p.name||"誰か")+" がお手つき！");toast("🙅 "+(p.name||"誰
 // ---- カットイン確認（一人で見る用）----
 function testCutIn(){unlock();cutIn({unit:"noctchill",image:""},{uid:"a"},{id:"b",d:80},{a:{name:"あなた"},b:{name:"ライバル"}})}
 // ---- 所持キャラ・コイン・ショップ ----
-const COIN_BASE=30,COIN_PER_PT=10,COIN_WIN=50,DEF_PRICE=100,CHAR_DIR="images/chars/";
+const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=10,CHAR_DIR="images/chars/";
 let SV={coins:0,owned:[],sel:""},coinGiven=null,lastGain=0;
-try{const v=JSON.parse(localStorage.getItem("ik_save")||"{}");SV={coins:+v.coins||0,owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||""}}catch(e){}
+try{const raw=localStorage.getItem("ik_save"),v=JSON.parse(raw||"{}");SV={coins:raw===null?COIN_INIT:(+v.coins||0),owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||""}}catch(e){}
 const persist=()=>{try{localStorage.setItem("ik_save",JSON.stringify(SV))}catch(e){}};
 const owned=id=>SV.owned.includes(id)||id===chars[0].ID;
-const priceOf=c=>c.ID===chars[0].ID?0:(c.price!==undefined&&c.price!==""&&!isNaN(+c.price)?+c.price:DEF_PRICE);
 const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
 function avatar(c,sil,sm){const src=c.image||CHAR_DIR+c.ID+".png";const im=document.createElement("img");im.className="av"+(sil?" sil":"")+(sm?" sm":"");im.alt="";im.src=src;
 im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" sil":"")+(sm?" sm":"");d.textContent=ICON[c.ability]||"👤";im.replaceWith(d)};return im}
@@ -639,20 +641,24 @@ function renderHome(){if(!owned(SV.sel))SV.sel=chars[0].ID;$("coinv").textConten
 chars.forEach(c=>{const has=owned(c.ID),b=document.createElement("button");b.className="chb"+(c.ID===viewId?" on":"")+(has?"":" lock");b.appendChild(avatar(c,!has));
 const t=document.createElement("span");t.textContent=has?c.name:"？？？";b.appendChild(t);
 if(has&&c.ID===cur){const m=document.createElement("small");m.textContent="✅ 使用中";b.appendChild(m)}
-if(!has){const m=document.createElement("small");m.textContent="🪙 "+priceOf(c);b.appendChild(m)}
 b.onclick=()=>{viewId=c.ID;if(has){SV.sel=c.ID;persist()}renderHome()};l.appendChild(b)});
-const ch=charOf(viewId),has=owned(ch.ID),a=ABIL[ch.ability],bg=$("cbg"),p=priceOf(ch);
+const ch=charOf(viewId),has=owned(ch.ID),a=ABIL[ch.ability],bg=$("cbg");
 if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hidden=false};bg.onerror=()=>{bg.hidden=true};bg.src=cutinSrc(ch)}
 bg.style.filter=has?"":"brightness(0)";
 const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要ゲージ量："+gMaxOf(ch);
-$("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)+(ch.explain?"　"+ch.explain:"")):descHtml(ch,ch.ability_desc_shop||"（未開放）"))+'</div>'+(has?"":'<button class="main" id="unlock">🪙 '+p+' で開放</button>');
-const u=$("unlock");if(u){u.disabled=SV.coins<p;u.onclick=()=>{if(SV.coins<p)return;SV.coins-=p;SV.owned.push(ch.ID);persist();renderHome()}}}
+$("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,ch.ability_desc_shop||"（未開放）"))+'</div>';
+const left=chars.filter(c=>!owned(c.ID)),g=$("gbtn");g.textContent=left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length||SV.coins<GACHA_COST;g.onclick=gacha}
+function gacha(){const left=chars.filter(c=>!owned(c.ID));if(!left.length||SV.coins<GACHA_COST)return;
+const c=left[Math.floor(Math.random()*left.length)];SV.coins-=GACHA_COST;SV.owned.push(c.ID);SV.sel=c.ID;viewId=c.ID;persist();renderHome();
+const o=document.createElement("div");o.id="gres";const b=document.createElement("div");b.className="gb";
+b.appendChild(avatar(c,false));const t=document.createElement("div");t.innerHTML='<div style="font-size:13px;color:var(--mut)">🎉 新しいキャラを開放！</div><div style="font-size:24px;font-weight:800;margin:4px 0">'+esc(c.name)+'</div><div style="font-weight:700">'+esc(abN(c))+'</div><div style="font-size:13px;margin:6px 0 12px;max-width:340px">'+tagHtml(c)+descHtml(c,abD(c))+'</div><button class="main">OK</button>';
+b.appendChild(t);o.appendChild(b);o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON")o.remove()};document.body.appendChild(o)}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
 const descHtml=(c,t)=>{t=String(t||"");if(c.ability==="sleep"&&!t.includes("（パッシブ）"))t=t.replace("美鈴はお手付き中","（パッシブ）美鈴はお手付き中");
 return esc(t).replace(/（(パッシブ|アクティブ|自動発動)）/g,(m,k)=>{const x=Object.values(TAGS).find(y=>y[0]===k);return`<span class="tg" style="color:${x[1]}">${m}</span>`})};
 const tagHtml=c=>{const t=TAGS[ABIL[c.ability].t];return`<span class="tg" style="color:${t[1]}">（${t[0]}）</span>`};
 function awardCoins(){if(coinGiven===code)return;coinGiven=code;const pt={...SIM.tot};Object.entries(bonusResult().pts).forEach(([id,p])=>pt[id]=(pt[id]||0)+p);
-const mine=pt[uid]||0,top=Math.max(0,...Object.values(pt));lastGain=COIN_BASE+mine*COIN_PER_PT+(mine>0&&mine===top?COIN_WIN:0);SV.coins+=lastGain;persist();renderHome()}
+const mine=pt[uid]||0,top=Math.max(0,...Object.values(pt));lastGain=COIN_REWARD;SV.coins+=lastGain;persist();renderHome()}
 const coinLine=()=>`<p>🪙 獲得コイン：+${lastGain}（所持 ${SV.coins}）</p>`;
 // ---- スタンプ ----
 let lastStamp=0;const seen={};
@@ -692,7 +698,7 @@ if(anim)setTimeout(sting,(N-1)*600+250);
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;if(!resSk){resSk=true;resultSkills(BR,P)}}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;if(voiceA)voiceA.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 $("ver").textContent="ver. "+VERSION;
-$("citest").onclick=testCutIn;$("sktest").onclick=testSkillCutIn;loadChars().then(renderHome);
+$("citest").onclick=testCutIn;$("sktest").onclick=testSkillCutIn;loadChars().catch(()=>{}).then(()=>loadAssets()).catch(()=>{}).then(()=>{$("loading").hidden=true;renderHome()});
 setInterval(drawCursors,1000);
 </script>
 </body>
