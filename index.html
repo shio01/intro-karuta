@@ -56,8 +56,21 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .card.mk::before{content:"📌";position:absolute;top:2px;left:4px;font-size:22px;z-index:2}
 .toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 18px;border-radius:99px;z-index:28;pointer-events:none;font-weight:700;animation:ttf 2.6s forwards;max-width:92vw;text-align:center}
 @keyframes ttf{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
-#chars{margin:6px 0}
-#chars .row{flex-wrap:wrap;gap:6px;margin-bottom:4px}
+#chars{position:fixed;right:0;bottom:0;top:200px;width:50vw;z-index:15;overflow:auto;background:var(--card);border-left:2px solid var(--line);box-shadow:-6px 0 20px rgba(0,0,0,.12)}
+#chars[hidden]{display:none}
+#chars .cin{position:relative;z-index:1;padding:16px 20px}
+#chars .cbg{position:absolute;right:0;bottom:0;height:100%;max-width:100%;object-fit:contain;object-position:right bottom;opacity:.17;pointer-events:none;z-index:0}
+#chars .cbg[hidden]{display:none}
+.ctitle{font-size:14px;color:var(--mut);margin-bottom:8px;font-weight:700}
+#chars .row{flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#chars .chb{flex-direction:column;width:88px;padding:6px 4px;gap:4px;text-align:center;font-size:12px}
+#chars .chb .av{width:56px;height:56px;font-size:34px}
+#cname{font-size:30px;font-weight:800;line-height:1.2}
+#cskill{font-size:20px;font-weight:800;color:var(--acc);margin:6px 0}
+#cdtxt{font-size:15px;line-height:1.7;color:var(--fg)}
+#start.stfix{position:fixed;left:25vw;bottom:24px;transform:translateX(-50%);z-index:16;font-size:20px;padding:14px 36px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+#start:disabled{opacity:.6;cursor:default}
+@media(max-width:700px){#chars{width:100%;top:auto;height:55vh}#start.stfix{left:50%;bottom:calc(55vh + 12px)}}
 .chb{display:flex;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer;text-align:left}
 .chb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
@@ -83,6 +96,10 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .sk-txt b{display:block;font-size:min(9vw,52px);font-style:italic;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .sk-txt span{font-size:min(4vw,18px);opacity:.9}
 @keyframes skin{0%{transform:translateX(-110%) skewY(-3deg)}14%{transform:translateX(0) skewY(-3deg)}86%{transform:translateX(0) skewY(-3deg)}100%{transform:translateX(110%) skewY(-3deg)}}
+#loading{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#loading[hidden]{display:none}
+#ldbarw{width:min(320px,70vw);height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+#ldbar{height:100%;width:0;background:var(--acc);transition:width .2s}
 #dark{position:fixed;z-index:18;pointer-events:none}
 #dark[hidden]{display:none}
 #bpick{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:22;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -150,7 +167,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
   <div class="status" id="st"></div>
  </div><table id="sb"></table>
  </div>
- <div id="chars" hidden><div class="row" id="chlist"></div><div id="cdesc"></div></div>
+ <div id="chars" hidden><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div class="row" id="chlist"></div><div id="cdesc"></div></div></div>
  <div class="info" id="info"></div>
  <div id="vp"><div id="sizer"><div id="board"><div class="grid" id="grid"></div><div id="cur"></div></div></div></div>
  <div class="center"><button class="main" id="start" hidden>スタート</button> <button class="main" id="resbtn" hidden>結果を見る</button></div>
@@ -161,6 +178,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 <div id="review" hidden><div id="vbox"></div></div>
 <div id="cutin" hidden><div class="ci-band"><img class="ci-img" id="ciimg" alt=""><div class="ci-txt"><b id="ci1"></b><span id="ci2"></span></div></div></div>
 <div id="shop" hidden><div id="sbox"></div></div>
+<div id="loading" hidden><div style="font-size:20px;font-weight:700">🎴 ロード中…</div><div id="ldbarw"><div id="ldbar"></div></div><div id="ldtxt" class="note"></div><button class="zb" id="ldskip">スキップ</button></div>
 <div id="dark" hidden></div>
 <div id="skin" hidden><div class="sk-band"><img class="sk-pic" id="skpic" alt="" hidden><div class="sk-txt"><small id="sk0"></small><b id="sk1"></b><span id="sk2"></span></div></div></div>
 <div id="bpick" hidden><div id="bbox"></div></div>
@@ -176,7 +194,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.13 (2026-12-02)";
+const VERSION="3.16 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -222,13 +240,13 @@ $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,800
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
 if(!s.exists())return say("部屋が見つかりません");{const ps=s.val().players||{};if(!ps[uid]&&Object.keys(ps).length>=MAX_PLAYERS)return say("満員です（最大"+MAX_PLAYERS+"人）")}setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
 await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:mySel()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
-function enter(){chars.forEach(c=>{new Image().src=cutinSrc(c);try{const a=new Audio();a.preload="auto";a.src=voiceUrls(c)[0]}catch(e){}});$("home").hidden=true;$("room").hidden=false;
+function enter(){$("home").hidden=true;loadAssets();$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
 onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
 onValue(ref(db,".info/connected"),s=>{if(s.val()&&code&&uid){const o=ref(db,`rooms/${code}/players/${uid}/off`);onDisconnect(o).set(true);set(o,false).catch(()=>{})}});
 onDisconnect(ref(db,`stamps/${code}/${uid}`)).remove();onValue(ref(db,"stamps/"+code),s=>stamps(s.val()||{}))}
-$("start").onclick=()=>update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+15000});
+$("start").onclick=()=>{const pl=Object.values(room.players||{}).filter(p=>!p.off);if(!pl.every(p=>p.rd))return;update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+15000})};
 
 let lastHost=null,hostTry=0;
 function hostCheck(){const P=room.players||{},h=room.host;
@@ -326,7 +344,9 @@ tr.dataset.id=id;if(v.off)tr.style.opacity=".45";const t2=document.createElement
 const t3=document.createElement("td");t3.className="sc";t3.textContent=score[id]||0;tr.append(t1,t2,t3);sb.appendChild(tr)});
 $("grid").classList.toggle("blur",room.state==="lobby");
 $("bonus").textContent=(room.bonus&&room.bonus.length&&room.state!=="lobby")?"🎁 今回のボーナス："+room.bonus.map(bonusText).join(" ／ "):"";
-$("start").hidden=!(room.host===uid&&room.state==="lobby");$("resbtn").hidden=room.state!=="ended"}
+{const pl=Object.values(room.players||{}).filter(p=>!p.off),rdy=pl.filter(p=>p.rd).length,st=$("start");
+st.hidden=!(room.host===uid&&room.state==="lobby");st.disabled=rdy<pl.length;st.textContent=rdy<pl.length?"読み込み待ち… "+rdy+"/"+pl.length:"スタート";st.classList.toggle("stfix",room.state==="lobby")}
+$("resbtn").hidden=room.state!=="ended"}
 function showInfo(c){const k=Object.keys(c).filter(x=>!COMMON.includes(x)&&c[x]);
 $("info").innerHTML=(c.image?`<img src="${esc(c.image)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;float:right;margin-left:10px">`:"")+
 `<h3>${esc(c.title)}</h3>`+k.map(x=>`<div>${esc(LABELS[x]||x)}：${esc(c[x])}</div>`).join("")+(c.explain?`<p>${esc(c.explain)}</p>`:"");$("info").style.display="block"}
@@ -503,13 +523,17 @@ queueSk(c,who,abN(c),e.k==="chance"?"次の問題は得点+1":"次の2問は曲�
 
 // ---- ロビーでのキャラ選択 ----
 function renderChars(){const box=$("chars");box.hidden=room.state!=="lobby";if(box.hidden)return;
+if(innerWidth>700){const h=document.querySelector(".hud");box.style.top=Math.max(0,Math.round(h.getBoundingClientRect().bottom))+"px"}else box.style.top="";
 const cur=room.players?.[uid]?.ch||defCh(),l=$("chlist");
 if(l.dataset.k!==cur+"|"+chars.length+"|"+SV.owned.length){l.dataset.k=cur+"|"+chars.length+"|"+SV.owned.length;l.innerHTML="";
 chars.filter(c=>owned(c.ID)).forEach(c=>{const b=document.createElement("button");b.className="chb"+(c.ID===cur?" on":"");
 b.appendChild(avatar(c,false));
-const t=document.createElement("span");t.textContent=c.name+"（"+abN(c)+"）";b.appendChild(t);
+const t=document.createElement("span");t.textContent=c.name;b.appendChild(t);
 b.onclick=()=>update(ref(db,`rooms/${code}/players/${uid}`),{ch:c.ID}).catch(()=>{});l.appendChild(b)})}
-const ch=charOf(cur);$("cdesc").innerHTML="キャラを選んでね。あなたの能力：<b>「"+esc(abN(ch))+"」</b><br>"+tagHtml(ch)+descHtml(ch,abD(ch)+(ch.explain?"　"+ch.explain:""))}
+const ch=charOf(cur),bg=$("cbg");
+if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hidden=false};bg.onerror=()=>{bg.hidden=true};bg.src=cutinSrc(ch)}
+$("cdesc").innerHTML='<div id="cname">'+esc(ch.name)+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cdtxt">'+tagHtml(ch)+descHtml(ch,abD(ch)+(ch.explain?"　"+ch.explain:""))+'</div>'}
+window.addEventListener("resize",()=>{if(room&&room.state==="lobby")renderChars()});
 
 // ---- スキルの使用 ----
 function abilityBtn(){if(!room||!room.players)return;if(room.state!=="playing"){if(dark)setDark(false);if(blind)setBlind(false)}else if(blind&&roundDone(room.round))setBlind(false);const b=$("abtn"),gg=$("gaug"),me=room.players[uid];
@@ -574,10 +598,24 @@ window.addEventListener("resize",()=>{if(dark||blind)darkDraw()});
 let skT;
 const voiceUrls=c=>{const f=String(c.voice||c.ID+".mp3").trim();return /^https?:/.test(f)?[f]:[AUDIO_DIR+"voice/"+f,"voice/"+f]};
 let voiceA=null;
-function playVoice(c){try{if(voiceA)voiceA.pause()}catch(e){}const u=voiceUrls(c);let i=0;const a=new Audio();voiceA=a;a.volume=vol;
+const voiceCache={};
+function preVoice(c){const u=voiceUrls(c);return new Promise(res=>{let i=0;const next=()=>{if(i>=u.length)return res();const a=new Audio(),url=u[i++];let d=false;const fin=ok=>{if(d)return;d=true;clearTimeout(t);if(ok){voiceCache[c.ID]=a;res()}else next()};
+const t=setTimeout(()=>fin(false),8000);a.preload="auto";a.addEventListener("canplaythrough",()=>fin(true),{once:true});a.addEventListener("error",()=>fin(false),{once:true});a.src=url;a.load()};next()})}
+function preImg(c){preCutin(c);const im=ciCache[c.ID];return new Promise(r=>{if(im.complete)return r();im.addEventListener("load",r);im.addEventListener("error",r)}).then(()=>im.decode?im.decode().catch(()=>{}):0)}
+function loadAssets(){const items=[];chars.forEach(c=>{items.push(()=>preImg(c));items.push(()=>preVoice(c))});
+let done=0;const N=items.length,ov=$("loading");ov.hidden=false;
+const upd=()=>{$("ldbar").style.width=(N?done/N*100:100)+"%";$("ldtxt").textContent="読み込み中… "+done+" / "+N};upd();
+let fin=false;const end=()=>{if(fin)return;fin=true;ov.hidden=true;try{set(ref(db,`rooms/${code}/players/${uid}/rd`),true).catch(()=>{})}catch(e){}};const tm=setTimeout(end,25000);$("ldskip").onclick=end;
+Promise.all(items.map(f=>f().catch(()=>{}).then(()=>{done++;upd()}))).then(()=>{clearTimeout(tm);end()})}
+function playVoice(c){if(voiceCache[c.ID]){try{if(voiceA&&voiceA!==voiceCache[c.ID])voiceA.pause();const a=voiceCache[c.ID];voiceA=a;a.currentTime=0;a.volume=vol;a.play().catch(()=>{});return}catch(e){}}
+try{if(voiceA)voiceA.pause()}catch(e){}const u=voiceUrls(c);let i=0;const a=new Audio();voiceA=a;a.volume=vol;
 a.onerror=()=>{if(++i<u.length){a.src=u[i];a.play().catch(()=>{})}};a.src=u[0];a.play().catch(()=>{})}
 const cutinSrc=c=>c.cutin_image||"images/cutin/"+c.ID+".png";
-function skillCutIn(c,name,title,sub,col,dur){dur=dur||2000;playVoice(c);const el=$("skin"),pic=$("skpic");el.style.setProperty("--sc",col);pic.hidden=true;pic.onload=()=>{pic.hidden=false};pic.onerror=()=>{pic.hidden=true};pic.src=cutinSrc(c);
+const ciCache={};
+function preCutin(c){if(ciCache[c.ID])return;const im=new Image();im.decoding="async";im.src=cutinSrc(c);ciCache[c.ID]=im;if(im.decode)im.decode().catch(()=>{})}
+function skillCutIn(...a){const im=ciCache[a[0].ID];
+if(im&&!im.complete){Promise.race([new Promise(r=>{im.addEventListener("load",r);im.addEventListener("error",r)}),new Promise(r=>setTimeout(r,800))]).then(()=>skillCutIn2(...a))}else skillCutIn2(...a)}
+function skillCutIn2(c,name,title,sub,col,dur){dur=dur||2000;playVoice(c);const el=$("skin"),pic=$("skpic");el.style.setProperty("--sc",col);pic.hidden=true;pic.onload=()=>{pic.hidden=false};pic.onerror=()=>{pic.hidden=true};pic.src=cutinSrc(c);if(pic.complete&&pic.naturalWidth)pic.hidden=false;
 $("sk0").textContent=name;$("sk1").textContent=title;$("sk2").textContent=sub||"";el.hidden=false;const band=el.firstElementChild;band.style.animation="none";void band.offsetWidth;band.style.animation="";band.style.animationDuration=(dur-100)/1000+"s";
 clearTimeout(skT);skT=setTimeout(()=>{el.hidden=true},dur);sting()}
 let skFree=0,ciBusy=0,resSk=false;const skDone=new Set();
