@@ -78,6 +78,14 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .sk-ic{height:min(26vh,190px);width:min(26vh,190px);margin-top:-5vh;display:flex;align-items:center;justify-content:center;font-size:84px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.22);border:3px solid #fff;flex:0 0 auto}
 .sk-pic{height:min(46vh,380px);aspect-ratio:1/2;object-fit:contain;margin:-14vh 0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));flex:0 0 auto}
 .sk-ic[hidden],.sk-pic[hidden]{display:none}
+#skin.tall{top:0;bottom:0;display:flex;justify-content:center}
+#skin.tall .sk-band{height:100vh;min-height:0;width:min(94vw,980px);padding:0 4vw;gap:3vw;transform:skewX(-6deg);background:linear-gradient(180deg,rgba(0,0,0,.88),var(--sc,#e8742a) 150%);animation:skinT 2s cubic-bezier(.2,.8,.2,1) forwards;position:relative}
+#skin.tall .sk-band>*{transform:skewX(6deg)}
+#skin.tall .sk-pic{height:94vh;margin:0;align-self:center}
+#skin.tall .sk-txt b{font-size:min(11vw,76px)}
+#skin.tall .sk-txt small,#skin.tall .sk-txt span{font-size:min(4.5vw,22px)}
+@keyframes skinT{0%{transform:translateX(110%) skewX(-6deg)}14%{transform:translateX(0) skewX(-6deg)}86%{transform:translateX(0) skewX(-6deg)}100%{transform:translateX(-110%) skewX(-6deg)}}
+@media(max-width:700px){#skin.tall .sk-txt{position:absolute;left:6vw;right:6vw;bottom:6vh;text-shadow:0 2px 6px #000,0 0 14px #000}#skin.tall .sk-band{justify-content:center}}
 .sk-ic img{width:100%;height:100%;object-fit:cover}
 .sk-txt small{display:block;font-size:min(4vw,18px);opacity:.9}
 .sk-txt b{display:block;font-size:min(9vw,52px);font-style:italic;text-shadow:0 2px 0 rgba(0,0,0,.5)}
@@ -167,7 +175,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.9 (2026-12-02)";
+const VERSION="3.10 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -532,8 +540,9 @@ function setBlind(on){blind=on;darkRefresh()}
 window.addEventListener("pointermove",e=>{if(dark){dpx=e.clientX;dpy=e.clientY;darkDraw()}},{passive:true});
 window.addEventListener("resize",()=>{if(dark||blind)darkDraw()});
 let skT;
+const restartSk=()=>{const b=$("skin").firstElementChild;b.style.animation="none";void b.offsetWidth;b.style.animation=""};
 const cutinSrc=c=>c.cutin_image||"images/cutin/"+c.ID+".png";
-function skillCutIn(c,name,title,sub,col){const el=$("skin"),ic=$("skic"),pic=$("skpic");el.style.setProperty("--sc",col);ic.innerHTML="";ic.hidden=false;pic.hidden=true;pic.onload=()=>{pic.hidden=false;ic.hidden=true};pic.onerror=()=>{pic.hidden=true;ic.hidden=false};pic.src=cutinSrc(c);const im=document.createElement("img");im.src=c.image||CHAR_DIR+c.ID+".png";im.onerror=()=>{ic.innerHTML="";ic.textContent=ICON[c.ability]||"👤"};ic.appendChild(im);
+function skillCutIn(c,name,title,sub,col){const el=$("skin"),ic=$("skic"),pic=$("skpic");el.style.setProperty("--sc",col);ic.innerHTML="";ic.hidden=false;pic.hidden=true;el.classList.remove("tall");pic.onload=()=>{pic.hidden=false;ic.hidden=true;el.classList.add("tall");restartSk()};pic.onerror=()=>{pic.hidden=true;ic.hidden=false;el.classList.remove("tall")};pic.src=cutinSrc(c);const im=document.createElement("img");im.src=c.image||CHAR_DIR+c.ID+".png";im.onerror=()=>{ic.innerHTML="";ic.textContent=ICON[c.ability]||"👤"};ic.appendChild(im);
 $("sk0").textContent=name;$("sk1").textContent=title;$("sk2").textContent=sub||"";el.hidden=false;const band=el.firstElementChild;band.style.animation="none";void band.offsetWidth;band.style.animation="";
 clearTimeout(skT);skT=setTimeout(()=>{el.hidden=true},2000);sting()}
 let skFree=0,ciBusy=0,resSk=false;const skDone=new Set();
