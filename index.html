@@ -204,7 +204,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.24 (2026-12-02)";
+const VERSION="3.25 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -228,7 +228,7 @@ try{return parseCSV(await (await fetch(SOURCES[m])).text())}catch(e){alert("曲�
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let vol=0.7,master;try{const v=parseFloat(localStorage.getItem("vol"));if(!isNaN(v))vol=v}catch(e){}
 let bgm=null,bgmMode=null,bgmOn=true;const bgmFail=new Set();try{bgmOn=localStorage.getItem("bgm")!=="0"}catch(e){}
-const bgmList=m=>{let f=CFG.BGM&&CFG.BGM[m];if(!f)f=["bgm/menu_"+m+".mp3"];if(!Array.isArray(f))f=[f];return f.map(x=>/^https?:/.test(x)?[x]:[AUDIO_DIR+x,x])};
+const bgmList=m=>{let f=CFG.BGM&&CFG.BGM[m];if(!f)f=["bgm/menu_"+m+".mp3"];if(!Array.isArray(f))f=[f];const enc=x=>/%[0-9A-Fa-f]{2}/.test(x)?x:x.split("/").map(encodeURIComponent).join("/");return f.map(x=>/^https?:/.test(x)?[x]:[AUDIO_DIR+enc(x),enc(x)])};
 function bgmFade(a){if(!a)return;const t=setInterval(()=>{try{a.volume=Math.max(0,a.volume-.05)}catch(e){}if(a.volume<=.01){clearInterval(t);a.pause()}},50)}
 function bgmStop(){bgmFade(bgm);bgm=null;bgmMode=null}
 function bgmPlay(){if(!bgmOn||!document.body.classList.contains("onhome"))return;if(bgmFail.has(mode)||(bgm&&bgmMode===mode&&!bgm.paused))return;
