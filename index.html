@@ -68,7 +68,16 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #hchars .chb.lock{opacity:.9}
 #hchars .chb small{font-size:11px;color:var(--mut)}
 #cgauge{font-size:15px;font-weight:700;margin:4px 0 8px}
-#gwrap{margin-bottom:12px}#gres{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}#gres .gb{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 28px;text-align:center;max-width:90vw;animation:gpop .5s cubic-bezier(.2,1.6,.4,1)}#gres .av{width:120px;height:120px;font-size:70px;margin:0 auto 8px}@keyframes gpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}.rvav{display:inline-flex;vertical-align:middle}
+body.pen,body.pen *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M6 6L34 34M34 6L6 34' stroke='white' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M6 6L34 34M34 6L6 34' stroke='%23e53935' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E") 20 20, not-allowed !important}
+#bnr{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:27;pointer-events:none;font-size:clamp(34px,8vw,72px);font-weight:900;color:#fff;text-shadow:0 0 12px var(--c,#ff7a00),0 4px 0 var(--c,#ff7a00),0 0 3px #000;white-space:nowrap;animation:bnr 1.7s ease-out forwards;text-align:center}
+#bnr small{display:block;font-size:.38em;text-shadow:0 0 6px #000}
+@keyframes bnr{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}15%{transform:translate(-50%,-50%) scale(1.25);opacity:1}28%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-60%) scale(1);opacity:0}}
+#lastv{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 45%,transparent 35%,rgba(0,0,0,.45) 100%);animation:lv .8s}@keyframes lv{from{opacity:0}to{opacity:1}}
+.cf{position:fixed;top:-20px;width:10px;height:16px;z-index:26;pointer-events:none;animation:cfall linear forwards}
+@keyframes cfall{to{transform:translate(var(--dx),110vh) rotate(var(--rot))}}
+#bgmbtn{position:fixed;top:14px;left:14px;z-index:6;padding:4px 12px;font-size:18px}body:not(.onhome) #bgmbtn{display:none}
+#gres .av{transition:filter .7s}#gres .av.rev{animation:glow 1s ease-out}@keyframes glow{0%{filter:brightness(4) drop-shadow(0 0 30px #fff)}100%{filter:none}}
+.shake{animation:shk .45s}@keyframes shk{0%,100%{transform:translateX(0)}15%{transform:translateX(-9px)}35%{transform:translateX(8px)}55%{transform:translateX(-6px)}75%{transform:translateX(4px)}}.bad{color:#e53935!important;border-color:#e53935!important}#gbtn.poor{opacity:.55}#gwrap{margin-bottom:12px}#gres{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}#gres .gb{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px 28px;text-align:center;max-width:90vw;animation:gpop .5s cubic-bezier(.2,1.6,.4,1)}#gres .av{width:120px;height:120px;font-size:70px;margin:0 auto 8px}@keyframes gpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}.rvav{display:inline-flex;vertical-align:middle}
 #cname{font-size:32px;font-weight:800;line-height:1.2;color:var(--fg)}
 #cskill{font-size:22px;font-weight:800;color:var(--acc);margin:6px 0}
 #cdtxt{font-size:16px;line-height:1.7;color:var(--fg)}
@@ -151,12 +160,11 @@ body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64p
 <section id="home" style="max-width:520px">
  <div class="status" id="msg" hidden></div>
  <div class="row"><input id="name" placeholder="ニックネーム" maxlength="10"></div>
- <div id="coinv"></div>
+ <div id="coinv"></div><button class="zb" id="bgmbtn" title="BGM">🔊</button>
  <div class="row"><button class="tab on" data-m="gakumas">学マスモード</button><button class="tab" data-m="shiny">シャニマスモード</button></div>
  <div class="row"><label for="qn">出題数（部屋を作る人が設定）</label><input id="qn" type="number" min="1" max="96" value="20" style="max-width:90px"></div>
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
- <div class="row"><button class="zb" id="citest">カットイン確認</button> <button class="zb" id="sktest">スキルカットイン確認</button></div>
  <div class="ver" id="ver"></div>
  <div id="hchars"><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div id="gwrap"><button class="main" id="gbtn"></button></div><div class="row" id="hlist"></div><div id="cdesc"></div></div></div>
 </section>
@@ -179,7 +187,7 @@ body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64p
 <div id="bn" hidden><div id="bnbox"></div></div>
 <div id="review" hidden><div id="vbox"></div></div>
 <div id="cutin" hidden><div class="ci-band"><img class="ci-img" id="ciimg" alt=""><div class="ci-txt"><b id="ci1"></b><span id="ci2"></span></div></div></div>
-<div id="loading"><div style="font-size:20px;font-weight:700">🎴 ロード中…</div><div id="ldbarw"><div id="ldbar"></div></div><div id="ldtxt" class="note"></div><button class="zb" id="ldskip">スキップ</button></div>
+<div id="loading"><div style="font-size:20px;font-weight:700">🎴 ロード中…</div><div id="ldbarw"><div id="ldbar"></div></div><div id="ldtxt" class="note"></div></div>
 <div id="dark" hidden></div>
 <div id="skin" hidden><div class="sk-band"><img class="sk-pic" id="skpic" alt="" hidden><div class="sk-txt"><small id="sk0"></small><b id="sk1"></b><span id="sk2"></span></div></div></div>
 <div id="bpick" hidden><div id="bbox"></div></div>
@@ -189,13 +197,14 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getDatabase,ref,set,get,update,onValue,runTransaction,onDisconnect} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import {FIREBASE_CONFIG,SOURCES} from "./config.js";
+import * as CFG from "./config.js";
 
 const AUDIO_DIR="https://pub-8b7358cdd5c543899a63eec2e7f040d4.r2.dev/";
 const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.20 (2026-12-02)";
+const VERSION="3.23 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -218,9 +227,20 @@ async function loadSongs(m){if(!SOURCES[m]){alert("config.js の SOURCES にCSV�
 try{return parseCSV(await (await fetch(SOURCES[m])).text())}catch(e){alert("曲リストを読み込めませんでした");return[]}}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let vol=0.7,master;try{const v=parseFloat(localStorage.getItem("vol"));if(!isNaN(v))vol=v}catch(e){}
+let bgm=null,bgmMode=null,bgmOn=true;try{bgmOn=localStorage.getItem("bgm")!=="0"}catch(e){}
+const bgmList=m=>{let f=CFG.BGM&&CFG.BGM[m];if(!f)f=["bgm/menu_"+m+".mp3"];if(!Array.isArray(f))f=[f];return f.map(x=>/^https?:/.test(x)?[x]:[AUDIO_DIR+x,x])};
+function bgmFade(a){if(!a)return;const t=setInterval(()=>{try{a.volume=Math.max(0,a.volume-.05)}catch(e){}if(a.volume<=.01){clearInterval(t);a.pause()}},50)}
+function bgmStop(){bgmFade(bgm);bgm=null;bgmMode=null}
+function bgmPlay(){if(!bgmOn||!document.body.classList.contains("onhome"))return;if(bgm&&bgmMode===mode&&!bgm.paused)return;
+const L=bgmList(mode),m=mode,bad=new Set();let last=-1;if(bgm)bgmFade(bgm);bgm=null;bgmMode=m;
+const next=()=>{const c=L.map((_,i)=>i).filter(i=>!bad.has(i)&&(L.length<2||i!==last));const pool=c.length?c:L.map((_,i)=>i).filter(i=>!bad.has(i));if(!pool.length||bgmMode!==m)return;
+const idx=pool[Math.floor(Math.random()*pool.length)],u=L[idx];last=idx;let i=0;const a=new Audio();a.volume=Math.min(1,vol*.7);
+a.onerror=()=>{if(++i<u.length){a.src=u[i];a.play().catch(()=>{})}else{bad.add(idx);if(bgm===a||!bgm)next()}};
+a.onended=()=>{if(bgm===a)next()};a.src=u[0];if(bgm&&bgm!==a)bgmFade(bgm);bgm=a;a.play().catch(()=>{if(bgm===a){bgm=null;bgmMode=null}})};next()}
+function bgmBtn(){$("bgmbtn").textContent=bgmOn?"🔊":"🔇"}
 function unlock(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(!master){master=ctx.createGain();master.gain.value=vol;master.connect(ctx.destination)}ctx.resume()}
 function setMode(m){mode=m;document.documentElement.dataset.mode=m==="shiny"?"shiny":""}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));setMode(b.dataset.m)});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));setMode(b.dataset.m);bgmPlay()});
 const nm=()=>($("name").value.trim()||"ゲスト").slice(0,10);
 const say=t=>{const m=$("msg");m.hidden=!t;m.textContent=t||""};
 const tmo=(p,ms,t)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(t)),ms))]);
@@ -241,7 +261,7 @@ $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,800
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
 if(!s.exists())return say("部屋が見つかりません");{const ps=s.val().players||{};if(!ps[uid]&&Object.keys(ps).length>=MAX_PLAYERS)return say("満員です（最大"+MAX_PLAYERS+"人）")}setMode(s.val().mode);setSongs(await loadSongs(mode));if(!songs.length)return say("曲リストを読み込めませんでした");await loadChars();
 await tmo(set(ref(db,`rooms/${code}/players/${uid}`),{name:nm(),ch:mySel()}),8000,"データベースに書き込めません。ルールを確認してください");say("");enter()}catch(e){say("エラー: "+e.message)}};
-function enter(){$("home").hidden=true;document.body.classList.remove("onhome");markReady();$("room").hidden=false;
+function enter(){$("home").hidden=true;document.body.classList.remove("onhome");bgmStop();markReady();$("room").hidden=false;
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
 onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
@@ -269,7 +289,7 @@ if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="�
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
-function startRound(r){$("bpick").hidden=true;setBlind(false);stop();dimSet=null;signMode=false;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=restUntil>=r;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
+function startRound(r){lastFx(room.quiz.length>1&&r===room.quiz.length-1);$("bpick").hidden=true;setBlind(false);stop();dimSet=null;signMode=false;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=restUntil>=r;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
 const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto";audio.volume=vol}
 const hearNow=!!(SIM.hear[uid]&&SIM.hear[uid].has(r));
 setTimeout(()=>{if(room.round!==r||roundDone(r))return;$("st").textContent=(restUntil>=r?"💤 1回休み中…":"🎵 この曲はどれ？")+(hearNow?" 👂止まらず再生":"");
@@ -549,8 +569,9 @@ b.hidden=false;const r=room.round,can=room.state==="playing"&&!roundDone(r)&&now
 const sg=signMode;b.textContent=sg?"📌 札を選んでね（キャンセル）":abN(c)+"を使う（Space）";b.disabled=!(can||sg)}
 setInterval(abilityBtn,500);
 $("abtn").onclick=()=>useAbility();
-addEventListener("keydown",e=>{if(e.code!=="Space"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(e.repeat||!room||!$("bpick").hidden||$("abtn").hidden||$("abtn").disabled)return;useAbility()});
+addEventListener("keydown",e=>{if(e.code!=="Space"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(e.repeat||!room||!$("bpick").hidden||$("abtn").hidden)return;if($("abtn").disabled){lackFx();return}useAbility()});
 addEventListener("keyup",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault()});
+function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
 function useAbility(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;const c=charOf(me.ch),k=c.ability,a=ABIL[k],r=room.round;
 if(a.t!=="active"||roundDone(r)||now()<room.startAt||gaugeNow(uid)<gMax(uid)||(me.us&&me.us[r])||usedRound===r)return;
 if(signMode){signMode=false;$("st").textContent="🎵 この曲はどれ？";abilityBtn();return}
@@ -611,7 +632,7 @@ function preAv(c){return new Promise(r=>{const im=new Image();im.onload=im.onerr
 function loadAssets(){if(assetP)return assetP;return assetP=new Promise(resolve=>{const items=[];chars.forEach(c=>{items.push(()=>preAv(c));items.push(()=>preImg(c));items.push(()=>preVoice(c))});
 let done=0;const N=items.length,ov=$("loading");ov.hidden=false;
 const upd=()=>{$("ldbar").style.width=(N?done/N*100:100)+"%";$("ldtxt").textContent="読み込み中… "+done+" / "+N};upd();
-let fin=false;const end=()=>{if(fin)return;fin=true;ov.hidden=true;resolve()};const tm=setTimeout(end,25000);$("ldskip").onclick=end;
+let fin=false;const end=()=>{if(fin)return;fin=true;ov.hidden=true;resolve()};const tm=setTimeout(end,25000);
 Promise.all(items.map(f=>f().catch(()=>{}).then(()=>{done++;upd()}))).then(()=>{clearTimeout(tm);end()})})}
 const markReady=()=>loadAssets().then(()=>{try{set(ref(db,`rooms/${code}/players/${uid}/rd`),true).catch(()=>{})}catch(e){}});
 function playVoice(c){if(voiceCache[c.ID]){try{if(voiceA&&voiceA!==voiceCache[c.ID])voiceA.pause();const a=voiceCache[c.ID];voiceA=a;a.currentTime=0;a.volume=vol;a.play().catch(()=>{});return}catch(e){}}
@@ -630,19 +651,25 @@ function queueSk(...a){const dur=a[5]||2000,t=Math.max(Date.now(),ciBusy,skFree)
 const skTitle=(c,k)=>c.ability===k?abN(c):abN(c)+"→"+ABIL[k].n;
 const SK_EX={"集中+1":"shuchu","最下位+2":"gyakuten","ストッパー+1":"stop"};
 function roundSkillFx(r){if(skDone.has(r))return;const x=SIM.rounds[r];if(!x)return;skDone.add(r);const P=room.players||{},nm=id=>id===uid?"あなた":(P[id]?.name||"誰か");
+if(x.winners.length){const u=x.winners[0];let st=1;for(let i=r-1;i>=0&&SIM.rounds[i]&&SIM.rounds[i].winners.includes(u);i--)st++;if(st>=2)banner("🔥"+st+"連続！",nm(u),"#ff5a00");
+if((room.kira||[]).includes(x.card))confetti(70)}
 x.winners.forEach(u=>{const p=P[u];if(!p)return;const c=charOf(p.ch);(x.ex[u]||[]).forEach(t=>{const k=SK_EX[t];if(k)queueSk(c,nm(u),skTitle(c,k),t,skCol(k))})});
 if(x.stolen){const p=P[x.stolen.to];if(p){const c=charOf(p.ch);queueSk(c,nm(x.stolen.to),skTitle(c,"giriWin"),"札を奪った！",skCol("giriWin"))}}}
 function resultSkills(BR,P){const cnt={};BR.notes.forEach(n=>(n.plus||[]).forEach(id=>cnt[id]=(cnt[id]||0)+1));
 Object.entries(cnt).forEach(([id,n])=>{const p=P[id];if(!p)return;const c=charOf(p.ch);queueSk(c,id===uid?"あなた":p.name,skTitle(c,"bonus"),"ボーナス得点 +"+2*n,skCol("bonus"))})}
-const skCol=k=>TAGS[ABIL[k].t][1],skSub=k=>"（"+TAGS[ABIL[k].t][0]+"）";
-function testSkillCutIn(){const c=charOf(mySel());unlock();skillCutIn(c,"テスト",abN(c),skSub(c.ability),skCol(c.ability))}
+const skCol=k=>TAGS[ABIL[k].t][1],skSub=k=>"";
+function banner(t,sub,col){const o=$("bnr");if(o)o.remove();const d=document.createElement("div");d.id="bnr";if(col)d.style.setProperty("--c",col);d.textContent=t;if(sub){const m=document.createElement("small");m.textContent=sub;d.appendChild(m)}document.body.appendChild(d);setTimeout(()=>d.remove(),1750)}
+function confetti(n){n=n||60;const cols=["#ffd700","#ffec7a","#ffb300","#fff3b0"];for(let i=0;i<n;i++){const e=document.createElement("div");e.className="cf";e.style.left=Math.random()*100+"vw";e.style.background=cols[i%4];
+e.style.setProperty("--dx",(Math.random()*160-80)+"px");e.style.setProperty("--rot",(Math.random()*900-450)+"deg");e.style.animationDuration=(1.8+Math.random()*1.6)+"s";e.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),4200)}}
+function lastFx(on){const o=$("lastv");if(!on){if(o)o.remove();return}if(o)return;const d=document.createElement("div");d.id="lastv";document.body.appendChild(d);banner("ラスト！","最後の1曲","#e53935")}
+setInterval(()=>{document.body.classList.toggle("pen",!!(room&&room.state==="playing"&&locked&&!roundDone(room.round)))},100);
+function shakeEl(e){if(!e)return;e.classList.remove("shake","bad");void e.offsetWidth;e.classList.add("shake","bad");setTimeout(()=>e.classList.remove("shake","bad"),600)}
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2700)}
 // ---- お手つき通知 ----
 const missSeen={};
 function missCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const m=p.ms;if(!m)return;const k=id+":"+m.t;if(missSeen[k])return;missSeen[k]=1;if(now()-m.t>4000)return;if(id===uid)return;
 fly("🙅",(p.name||"誰か")+" がお手つき！");toast("🙅 "+(p.name||"誰か")+" がお手つき！")}) }
 // ---- カットイン確認（一人で見る用）----
-function testCutIn(){unlock();cutIn({unit:"noctchill",image:""},{uid:"a"},{id:"b",d:80},{a:{name:"あなた"},b:{name:"ライバル"}})}
 // ---- 所持キャラ・コイン・ショップ ----
 const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=10,CHAR_DIR="images/chars/";
 let SV={coins:0,owned:[],sel:""},coinGiven=null,lastGain=0;
@@ -663,12 +690,13 @@ if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hid
 bg.style.filter=has?"":"brightness(0)";
 const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要ゲージ量："+gMaxOf(ch);
 $("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,ch.ability_desc_shop||"（未開放）"))+'</div>';
-const left=chars.filter(c=>!owned(c.ID)),g=$("gbtn");g.textContent=left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length||SV.coins<GACHA_COST;g.onclick=gacha}
-function gacha(){const left=chars.filter(c=>!owned(c.ID));if(!left.length||SV.coins<GACHA_COST)return;
+const left=chars.filter(c=>!owned(c.ID)),g=$("gbtn");g.textContent=left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
+function gacha(){const left=chars.filter(c=>!owned(c.ID));if(!left.length)return;if(SV.coins<GACHA_COST){shakeEl($("gbtn"));shakeEl($("coinv"));toast("🪙 コインが足りません（"+SV.coins+" / "+GACHA_COST+"）");return}
 const c=left[Math.floor(Math.random()*left.length)];SV.coins-=GACHA_COST;SV.owned.push(c.ID);SV.sel=c.ID;viewId=c.ID;persist();renderHome();
 const o=document.createElement("div");o.id="gres";const b=document.createElement("div");b.className="gb";
-b.appendChild(avatar(c,false));const t=document.createElement("div");t.innerHTML='<div style="font-size:13px;color:var(--mut)">🎉 新しいキャラを開放！</div><div style="font-size:24px;font-weight:800;margin:4px 0">'+esc(c.name)+'</div><div style="font-weight:700">'+esc(abN(c))+'</div><div style="font-size:13px;margin:6px 0 12px;max-width:340px">'+tagHtml(c)+descHtml(c,abD(c))+'</div><button class="main">OK</button>';
-b.appendChild(t);o.appendChild(b);o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON")o.remove()};document.body.appendChild(o)}
+b.appendChild(avatar(c,true));const t=document.createElement("div");t.style.transition="opacity .6s";t.style.opacity=0;t.innerHTML='<div style="font-size:13px;color:var(--mut)">🎉 新しいキャラを開放！</div><div style="font-size:24px;font-weight:800;margin:4px 0">'+esc(c.name)+'</div><div style="font-weight:700">'+esc(abN(c))+'</div><div style="font-size:13px;margin:6px 0 12px;max-width:340px">'+tagHtml(c)+descHtml(c,abD(c))+'</div><button class="main">OK</button>';
+b.appendChild(t);o.appendChild(b);let ready=false;o.onclick=e=>{if(ready&&(e.target===o||e.target.tagName==="BUTTON"))o.remove()};document.body.appendChild(o);
+setTimeout(()=>{const a=b.firstChild;if(a){a.classList.remove("sil");a.classList.add("rev")}t.style.opacity=1;ready=true;sting()},900)}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
 const descHtml=(c,t)=>{t=String(t||"");if(c.ability==="sleep"&&!t.includes("（パッシブ）"))t=t.replace("美鈴はお手付き中","（パッシブ）美鈴はお手付き中");
 return esc(t).replace(/（(パッシブ|アクティブ|自動発動)）/g,(m,k)=>{const x=Object.values(TAGS).find(y=>y[0]===k);return`<span class="tg" style="color:${x[1]}">${m}</span>`})};
@@ -714,7 +742,9 @@ if(anim)setTimeout(sting,(N-1)*600+250);
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;if(!resSk){resSk=true;resultSkills(BR,P)}}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;if(voiceA)voiceA.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 $("ver").textContent="ver. "+VERSION;
-$("citest").onclick=testCutIn;$("sktest").onclick=testSkillCutIn;loadChars().catch(()=>{}).then(()=>loadAssets()).catch(()=>{}).then(()=>{$("loading").hidden=true;renderHome()});
+bgmBtn();$("bgmbtn").onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem("bgm",bgmOn?"1":"0")}catch(e){}bgmBtn();if(bgmOn)bgmPlay();else bgmStop()};
+addEventListener("pointerdown",bgmPlay);addEventListener("keydown",bgmPlay);
+loadChars().catch(()=>{}).then(()=>loadAssets()).catch(()=>{}).then(()=>{$("loading").hidden=true;renderHome()});
 setInterval(drawCursors,1000);
 </script>
 </body>
