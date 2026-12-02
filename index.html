@@ -174,7 +174,7 @@ body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64p
   <div id="bonus"></div>
   <div id="gaug" style="font-size:13px;margin-bottom:6px"></div>
   <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"><button class="main" id="abtn" hidden style="padding:6px 14px;font-size:14px"></button></div>
-  <div class="row" id="stamps" style="margin-bottom:6px;gap:6px"><button class="zb" data-e="👏">👏</button><button class="zb" data-e="🔥">🔥</button><button class="zb" data-e="😂">😂</button><button class="zb" data-e="😭">😭</button><button class="zb" data-e="👀">👀</button><button class="zb" data-e="🎉">🎉</button></div>
+  <div class="row" id="stamps" style="margin-bottom:6px;gap:6px"><button class="zb" data-e="👏">👏</button><button class="zb" data-e="😭">😭</button><button class="zb" data-e="🎉">🎉</button><button class="zb" data-e="👎">👎</button></div>
   <div class="status" id="st"></div>
  </div><table id="sb"></table>
  </div>
@@ -204,7 +204,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.25 (2026-12-02)";
+const VERSION="3.26 (2026-12-03)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -289,7 +289,7 @@ if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="�
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
 function src(c){const f=c.music||(c.ID?c.ID+".mp3":"");return f?(/^https?:/.test(f)?f:AUDIO_DIR+f):""}
-function startRound(r){lastFx(room.quiz.length>1&&r===room.quiz.length-1);$("bpick").hidden=true;setBlind(false);stop();dimSet=null;signMode=false;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=restUntil>=r;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
+function startRound(r){lastFx(room.quiz.length>1&&r===room.quiz.length-1,r);$("bpick").hidden=true;setBlind(false);stop();dimSet=null;signMode=false;clearTimeout(lockT);clearInterval(lockI);$("review").hidden=true;locked=restUntil>=r;$("info").style.display="none";$("st").textContent="まもなく開始…";setTimeout(()=>{if(room.round===r&&room.state==="playing")cue()},Math.max(0,room.startAt-now()-1500));
 const c=songOf(room.quiz[r]);audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.preload="auto";audio.volume=vol}
 const hearNow=!!(SIM.hear[uid]&&SIM.hear[uid].has(r));
 setTimeout(()=>{if(room.round!==r||roundDone(r))return;$("st").textContent=(restUntil>=r?"💤 1回休み中…":"🎵 この曲はどれ？")+(hearNow?" 👂止まらず再生":"");
@@ -661,7 +661,7 @@ const skCol=k=>TAGS[ABIL[k].t][1],skSub=k=>"";
 function banner(t,sub,col){const o=$("bnr");if(o)o.remove();const d=document.createElement("div");d.id="bnr";if(col)d.style.setProperty("--c",col);d.textContent=t;if(sub){const m=document.createElement("small");m.textContent=sub;d.appendChild(m)}document.body.appendChild(d);setTimeout(()=>d.remove(),1750)}
 function confetti(n){n=n||60;const cols=["#ffd700","#ffec7a","#ffb300","#fff3b0"];for(let i=0;i<n;i++){const e=document.createElement("div");e.className="cf";e.style.left=Math.random()*100+"vw";e.style.background=cols[i%4];
 e.style.setProperty("--dx",(Math.random()*160-80)+"px");e.style.setProperty("--rot",(Math.random()*900-450)+"deg");e.style.animationDuration=(1.8+Math.random()*1.6)+"s";e.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),4200)}}
-function lastFx(on){const o=$("lastv");if(!on){if(o)o.remove();return}if(o)return;const d=document.createElement("div");d.id="lastv";document.body.appendChild(d);banner("ラスト！","最後の1曲","#e53935")}
+let lastShown=-1;function lastFx(on,r){if(on&&lastShown!==r){lastShown=r;banner("ラスト！","最後の1曲","#e53935")}}
 setInterval(()=>{document.body.classList.toggle("pen",!!(room&&room.state==="playing"&&locked&&!roundDone(room.round)))},100);
 function shakeEl(e){if(!e)return;e.classList.remove("shake","bad");void e.offsetWidth;e.classList.add("shake","bad");setTimeout(()=>e.classList.remove("shake","bad"),600)}
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2700)}
