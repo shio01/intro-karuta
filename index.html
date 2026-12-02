@@ -195,7 +195,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.19 (2026-12-02)";
+const VERSION="3.20 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -418,11 +418,20 @@ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.
 const nrm=u=>String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"");
 const UNIT_BONUS={noctchill:["ノクチル","ノクチルマスター"],lantica:["L'Antica","ランティカマスター"],shhis:["SHHis","シーズマスター"],alstroemeria:["アルストロメリア","アルストロメリアマスター"],straylight:["ストレイライト","ストレイライトマスター"],illuminationstars:["イルミネーションスターズ","イルミネーションスターズマスター"],cometik:["コメティック","コメティックマスター"],houkagoclimaxgirls:["放課後クライマックスガールズ","放課後クライマックスガールズマスター"]};
 function bonusInfo(b){if(b.t==="unit"){const x=UNIT_BONUS[nrm(b.u)]||[b.u,b.u+"マスター"];return{name:x[1],desc:x[0]+"札を単独で最多取得",cond:b.u+"を単独で最多取得"}}
+if(b.t==="group")return{name:b.n+"マスター",desc:b.m.map(k=>GCHAR[k]).join("、")+"のソロ曲を最も多く取得",cond:b.n};
+if(b.t==="nomiss")return{name:"ノーミス賞",desc:"お手付きなしで札を1枚以上取った人",cond:"ノーミス"};
+if(b.t==="nice")return{name:"ナイストライ",desc:"最もお手付きが多い人",cond:"お手付き最多"};
 return{name:"ガン見",desc:"一番時間がかかった取得をした人",cond:"最遅取得"}}
+const GCHAR={saki:"咲季",temari:"手毬",kotone:"ことね",china:"千奈",hiro:"広",lilja:"リーリヤ",sumika:"清夏",sena:"星南",ume:"佑芽",misuzu:"美鈴",mao:"麻央",rinami:"莉波"};
+const GROUPS=[["Re;IRIS",["saki","temari","kotone"]],["ゆめぱし～",["china","hiro"]],["REVERSI",["lilja","sumika"]],["Begrazia",["sena","ume","misuzu"]],["Ripple Sign",["mao","rinami"]]];
 function bonusText(b){const i=bonusInfo(b);return"【"+i.name+"】"+i.desc+" +"+b.p+"点"}
 const BONUS_EXCLUDE=["shinycolors","pjrefrac7ions","others"];
 function makeBonus(quiz){const cnt={};quiz.forEach(id=>{const u=songOf(id).unit,k=nrm(u);if(u&&!BONUS_EXCLUDE.includes(k)){cnt[k]=cnt[k]||{u,n:0};cnt[k].n++}});
-const pool=Object.values(cnt).filter(x=>x.n>=2).map(x=>({t:"unit",u:x.u,p:3}));pool.push({t:"slow",p:2});
+const pool=[];
+if(mode==="gakumas"){const kc={};quiz.forEach(id=>{const k=nrm(songOf(id).unit);kc[k]=(kc[k]||0)+1});
+GROUPS.forEach(([n,m])=>{if(m.reduce((a,k)=>a+(kc[k]||0),0)>=2)pool.push({t:"group",n,m,p:3})})}
+else Object.values(cnt).filter(x=>x.n>=2).forEach(x=>pool.push({t:"unit",u:x.u,p:3}));
+pool.push({t:"slow",p:2},{t:"nomiss",p:2},{t:"nice",p:2});
 return shuffle(pool).slice(0,3)}
 function bonusResult(){const per={},pts={},notes=[],P=room.players||{};
 const isB=id=>!!(P[id]&&(charOf(P[id].ch).ability==="bonus"||(SIM.pas&&SIM.pas[id]==="bonus")));
@@ -431,6 +440,13 @@ SIM.rounds.forEach(x=>{const k=nrm(songOf(x.card).unit);x.winners.forEach(u=>{co
 if(b.t==="unit"){const k=nrm(b.u);let max=0;Object.values(per).forEach(m=>{max=Math.max(max,m[k]||0)});
 const ws0=max>0?Object.keys(per).filter(id=>(per[id][k]||0)===max):[],ws=ws0.length===1?ws0:[];ws.forEach(id=>pts[id]=(pts[id]||0)+b.p+(isB(id)?2:0));
 notes.push({label:bonusInfo(b).name,p:b.p,who:ws,plus:ws.filter(isB),extra:max>0?max+"枚"+(ws0.length>1?"で同数・該当なし":""):""})}
+if(b.t==="group"){let max=0;const cn={};Object.entries(per).forEach(([id,m])=>{cn[id]=b.m.reduce((a,k)=>a+(m[k]||0),0);max=Math.max(max,cn[id])});
+const ws0=max>0?Object.keys(cn).filter(id=>cn[id]===max):[],ws=ws0.length===1?ws0:[];ws.forEach(id=>pts[id]=(pts[id]||0)+b.p+(isB(id)?2:0));
+notes.push({label:bonusInfo(b).name,p:b.p,who:ws,plus:ws.filter(isB),extra:max>0?max+"枚"+(ws0.length>1?"で同数・該当なし":""):""})}
+if(b.t==="nomiss"){const ws=Object.keys(P).filter(id=>(P[id].miss||0)===0&&per[id]);ws.forEach(id=>pts[id]=(pts[id]||0)+b.p+(isB(id)?2:0));
+notes.push({label:bonusInfo(b).name,p:b.p,who:ws,plus:ws.filter(isB),extra:""})}
+if(b.t==="nice"){let max=0;Object.values(P).forEach(v=>max=Math.max(max,v.miss||0));const ws=max>0?Object.keys(P).filter(id=>(P[id].miss||0)===max):[];ws.forEach(id=>pts[id]=(pts[id]||0)+b.p+(isB(id)?2:0));
+notes.push({label:bonusInfo(b).name,p:b.p,who:ws,plus:ws.filter(isB),extra:max>0?max+"回":""})}
 if(b.t==="slow"){let sl=null;SIM.rounds.forEach(x=>{if(!x.owner)return;const d=x.dm[x.owner];if(d!=null&&(!sl||d>sl.d))sl={d,uid:x.owner,id:x.card}});
 if(sl)pts[sl.uid]=(pts[sl.uid]||0)+b.p+(isB(sl.uid)?2:0);
 notes.push({label:bonusInfo(b).name,p:b.p,who:sl?[sl.uid]:[],plus:sl&&isB(sl.uid)?[sl.uid]:[],extra:sl?(sl.d/1000).toFixed(2)+"秒・"+songOf(sl.id).title:""})}});
