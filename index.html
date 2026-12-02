@@ -70,23 +70,15 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #sb{border-collapse:separate;border-spacing:0;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:210px;flex:0 0 auto}
 #sb td{padding:3px 8px;vertical-align:middle}#sb td.sc{font-weight:800;font-size:20px;text-align:right}#sb small{color:var(--mut);margin-left:6px}
 @media(max-width:700px){.hud{flex-direction:column}#sb{width:100%}}
+#sb td.sc.bump{animation:bump .6s}
+@keyframes bump{30%{transform:scale(1.7);color:var(--acc)}}
 .av.sil{filter:brightness(0);opacity:.8}
 #shop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:21;display:flex;align-items:center;justify-content:center;padding:16px}
 #skin{position:fixed;left:0;right:0;top:34%;pointer-events:none;z-index:29}
 .sk-band{height:18vh;min-height:110px;display:flex;align-items:center;gap:3vw;padding:0 6vw;background:linear-gradient(90deg,rgba(0,0,0,.88),var(--sc,#e8742a) 130%);color:#fff;transform:skewY(-3deg);animation:skin 1.9s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:0 0 30px rgba(0,0,0,.5)}
 .sk-band>*{transform:skewY(3deg)}
-.sk-ic{height:min(26vh,190px);width:min(26vh,190px);margin-top:-5vh;display:flex;align-items:center;justify-content:center;font-size:84px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.22);border:3px solid #fff;flex:0 0 auto}
 .sk-pic{height:min(46vh,380px);aspect-ratio:1/2;object-fit:contain;margin:-14vh 0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));flex:0 0 auto}
-.sk-ic[hidden],.sk-pic[hidden]{display:none}
-#skin.tall{top:0;bottom:0;display:flex;justify-content:center}
-#skin.tall .sk-band{height:100vh;min-height:0;width:min(94vw,980px);padding:0 4vw;gap:3vw;transform:skewX(-6deg);background:linear-gradient(180deg,rgba(0,0,0,.88),var(--sc,#e8742a) 150%);animation:skinT 2s cubic-bezier(.2,.8,.2,1) forwards;position:relative}
-#skin.tall .sk-band>*{transform:skewX(6deg)}
-#skin.tall .sk-pic{height:94vh;margin:0;align-self:center}
-#skin.tall .sk-txt b{font-size:min(11vw,76px)}
-#skin.tall .sk-txt small,#skin.tall .sk-txt span{font-size:min(4.5vw,22px)}
-@keyframes skinT{0%{transform:translateX(110%) skewX(-6deg)}14%{transform:translateX(0) skewX(-6deg)}86%{transform:translateX(0) skewX(-6deg)}100%{transform:translateX(-110%) skewX(-6deg)}}
-@media(max-width:700px){#skin.tall .sk-txt{position:absolute;left:6vw;right:6vw;bottom:6vh;text-shadow:0 2px 6px #000,0 0 14px #000}#skin.tall .sk-band{justify-content:center}}
-.sk-ic img{width:100%;height:100%;object-fit:cover}
+.sk-pic[hidden]{display:none}
 .sk-txt small{display:block;font-size:min(4vw,18px);opacity:.9}
 .sk-txt b{display:block;font-size:min(9vw,52px);font-style:italic;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .sk-txt span{font-size:min(4vw,18px);opacity:.9}
@@ -103,8 +95,17 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .si small{color:var(--mut)}
 .tg{font-weight:700}
 #result{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
-#rbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
+#rbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:680px;width:100%;max-height:88vh;overflow:auto}
 #rbox td{padding:6px 4px}
+.rr{animation:rowin .55s both;animation-delay:calc(var(--i)*.6s)}
+.rawd{animation:rowin .6s both;animation-delay:calc(var(--n)*.6s + .2s)}
+.noanim .rr,.noanim .rawd{animation:none}
+.rr.top{background:linear-gradient(90deg,rgba(255,214,0,.28),transparent)}
+.rr.top td:first-child{font-size:1.6em}
+.rr.top b{font-size:1.3em;animation:glow 1.1s ease-in-out infinite alternate}
+.rav{display:inline-flex;vertical-align:middle;margin-right:4px}
+@keyframes rowin{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes glow{from{text-shadow:0 0 0 gold}to{text-shadow:0 0 12px gold,0 0 22px #ffb300}}
 #review{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:18;display:flex;align-items:center;justify-content:center;padding:16px}
 #vbox{background:var(--card);color:var(--fg);border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:25}
@@ -161,7 +162,7 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 <div id="cutin" hidden><div class="ci-band"><img class="ci-img" id="ciimg" alt=""><div class="ci-txt"><b id="ci1"></b><span id="ci2"></span></div></div></div>
 <div id="shop" hidden><div id="sbox"></div></div>
 <div id="dark" hidden></div>
-<div id="skin" hidden><div class="sk-band"><img class="sk-pic" id="skpic" alt="" hidden><div class="sk-ic" id="skic"></div><div class="sk-txt"><small id="sk0"></small><b id="sk1"></b><span id="sk2"></span></div></div></div>
+<div id="skin" hidden><div class="sk-band"><img class="sk-pic" id="skpic" alt="" hidden><div class="sk-txt"><small id="sk0"></small><b id="sk1"></b><span id="sk2"></span></div></div></div>
 <div id="bpick" hidden><div id="bbox"></div></div>
 <div id="fx"></div>
 <script type="module">
@@ -175,7 +176,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.10 (2026-12-02)";
+const VERSION="3.12 (2026-12-02)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -225,10 +226,17 @@ function enter(){chars.forEach(c=>{new Image().src=cutinSrc(c)});$("home").hidde
 onValue(ref(db,"rooms/"+code),s=>{room=s.val();if(room)sync()});
 const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
 onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
+onValue(ref(db,".info/connected"),s=>{if(s.val()&&code&&uid){const o=ref(db,`rooms/${code}/players/${uid}/off`);onDisconnect(o).set(true);set(o,false).catch(()=>{})}});
 onDisconnect(ref(db,`stamps/${code}/${uid}`)).remove();onValue(ref(db,"stamps/"+code),s=>stamps(s.val()||{}))}
 $("start").onclick=()=>update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+15000});
 
-function sync(){SIM=sim();setMode(room.mode);render();missCheck();renderChars();abilityBtn();fxCheck();autoEvents();
+let lastHost=null,hostTry=0;
+function hostCheck(){const P=room.players||{},h=room.host;
+if(lastHost&&h!==lastHost)toast(h===uid?"👑 あなたが新しいホストになりました":"👑 "+(P[h]?.name||"誰か")+" が新しいホストになりました");lastHost=h;
+if(!h||!P[h]||P[h].off!==true||!P[uid]||P[uid].off===true)return;
+const heirs=Object.keys(P).filter(id=>id!==h&&P[id].off!==true).sort();if(heirs[0]!==uid||Date.now()-hostTry<4000)return;hostTry=Date.now();
+update(ref(db,"rooms/"+code),{host:uid}).catch(()=>{})}
+function sync(){SIM=sim();hostCheck();setMode(room.mode);render();missCheck();renderChars();abilityBtn();fxCheck();autoEvents();
 if(room.state==="preview"&&!previewShown){previewShown=true;announceBonus();previewTimers()}
 const r=room.round,w=(room.win||{})[r];
 if(room.state==="playing"&&r!==lastRound){lastRound=r;startRound(r)}
@@ -236,7 +244,7 @@ if(room.state==="playing"&&!w&&skipOf(r)&&room.host===uid&&advancedRound!==r){ad
 if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();dimSet=null;Object.values(cardEl).forEach(b=>b.classList.remove("dim"));showReview(songOf(room.quiz[r]),w,r);playReview(songOf(room.quiz[r]));
 const kz=(room.kira||[]).includes(room.quiz[r])?" ✨キラ札！+2点":"";const ow=(SIM.rounds[r]&&SIM.rounds[r].owner)||w.uid;$("st").textContent=(ow===uid?"✅ あなたが取った！":"💨 "+(room.players[ow]?.name||"誰か")+" が取った")+kz;
 }
-if(room.state==="playing"&&w){updReview(r);checkClose(r,w);roundSkillFx(r);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).every(p=>p.ok===r)){advancedRound=r;advance()}}
+if(room.state==="playing"&&w){updReview(r);checkClose(r,w);roundSkillFx(r);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).filter(p=>!p.off).every(p=>p.ok===r)){advancedRound=r;advance()}}
 if(room.state==="lobby")$("st").textContent="参加者を待っています。合言葉を友達に伝えてください（出題数: "+room.quiz.length+"）✨光る札(キラ札)は2点　スタート後に盤面を15秒間見られます";
 if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;awardCoins();showResults()}}}
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
@@ -282,14 +290,27 @@ order.forEach(id=>{const c=songOf(id),b=document.createElement("button");b.class
 let im;if(c.image){im=document.createElement("img");im.src=c.image;im.alt="";im.loading="lazy";im.className="jk"}else{im=document.createElement("div");im.textContent="🎵";im.className="jk ph"}
 const t=document.createElement("span");t.className="tt";t.textContent=c.title;b.append(im,t);b.onclick=()=>cardClick(c,b);cardEl[id]=b;g.appendChild(b)});
 if(!fitted&&$("vp").clientWidth){fitted=true;fit()}else zoom(S,0,0)}
+const takenSeen=new Set();let takenInit=false;
+function captureFx(id,u){const b=cardEl[id];if(!b)return;const r=b.getBoundingClientRect();if(r.width<4)return;
+const col=`hsl(${hash(u)%360} 70% 50%)`,c=b.cloneNode(true);c.className="card cf";
+c.style.cssText=b.style.cssText+`;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:27;pointer-events:none;visibility:visible`;
+const p=room.players&&room.players[u];if(p){const w=document.createElement("span");w.style.cssText="position:absolute;right:-12px;top:-12px;z-index:3;display:flex;border:2px solid "+col+";border-radius:9px;background:#fff;overflow:hidden";const av=avatar(charOf(p.ch),false,true);av.style.margin="0";w.appendChild(av);c.appendChild(w)}
+document.body.appendChild(c);
+const tr=document.querySelector(`#sb tr[data-id="${u}"]`),tg=tr?tr.getBoundingClientRect():null;
+const dx=tg?(tg.right-34)-(r.left+r.width/2):0,dy=tg?(tg.top+tg.height/2)-(r.top+r.height/2):-80;
+const an=c.animate([{transform:"scale(1)",boxShadow:`0 0 0 0 ${col}`,offset:0},{transform:"scale(1.35) rotate(-4deg)",boxShadow:`0 0 0 10px ${col}`,offset:.22},{transform:"scale(1.3) rotate(3deg)",boxShadow:`0 0 26px 6px ${col}`,offset:.42},{transform:`translate(${dx}px,${dy}px) scale(.12)`,boxShadow:`0 0 0 0 ${col}`,opacity:.5,offset:1}],{duration:1100,easing:"ease-in-out"});
+an.onfinish=()=>{c.remove();const t2=document.querySelector(`#sb tr[data-id="${u}"] td.sc`);if(t2){t2.classList.remove("bump");void t2.offsetWidth;t2.classList.add("bump")}};
+for(let i=0;i<8;i++){const sp=document.createElement("span");sp.textContent="✦";sp.style.cssText=`position:fixed;left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;color:${col};font-size:22px;z-index:27;pointer-events:none`;document.body.appendChild(sp);
+const a=i/8*6.283,d=70+Math.random()*40;sp.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) scale(1.2)`,opacity:0}],{duration:650,easing:"ease-out"}).onfinish=()=>sp.remove()}}
 function render(){const quiz=room.quiz||[],owner={},score={...SIM.tot},kira=room.kira||[];
 SIM.rounds.forEach(x=>{if(x.owner)owner[x.card]=x.owner});
 if(room.state==="ended"){const B=bonusResult();Object.entries(B.pts).forEach(([id,p])=>score[id]=(score[id]||0)+p)}
 buildBoard();const mk=markedSet();
 Object.entries(cardEl).forEach(([id,b])=>{b.className="card"+(kira.includes(id)&&room.state!=="lobby"?" kira":"")+(mk.has(id)&&room.state!=="lobby"?" mk":"")+(dimSet&&dimSet.has(id)?" dim":"")+(owner[id]?(owner[id]===uid?" you":" other"):"")});
+if(!takenInit){Object.keys(owner).forEach(id=>takenSeen.add(id));takenInit=true}else Object.entries(owner).forEach(([id,u])=>{if(!takenSeen.has(id)){takenSeen.add(id);captureFx(id,u)}});
 $("roomcode").textContent="合言葉 "+code;$("left").textContent="残り "+(quiz.length-SIM.R)+" 問";
 const sb=$("sb");sb.innerHTML="";Object.entries(room.players||{}).sort((a,b)=>(score[b[0]]||0)-(score[a[0]]||0)).forEach(([id,v])=>{const tr=document.createElement("tr"),cc=charOf(v.ch),t1=document.createElement("td"),av=avatar(cc,false,true);av.title=cc.name;t1.appendChild(av);
-const t2=document.createElement("td");t2.textContent=(id===room.host?"👑 ":"")+v.name+(id===uid?"（あなた）":"");const gt=charTag(id,v);if(gt){const sm=document.createElement("small");sm.textContent=gt;t2.appendChild(sm)}
+tr.dataset.id=id;if(v.off)tr.style.opacity=".45";const t2=document.createElement("td");t2.textContent=(id===room.host?"👑 ":"")+v.name+(id===uid?"（あなた）":"")+(v.off?"（離席）":"");const gt=charTag(id,v);if(gt){const sm=document.createElement("small");sm.textContent=gt;t2.appendChild(sm)}
 const t3=document.createElement("td");t3.className="sc";t3.textContent=score[id]||0;tr.append(t1,t2,t3);sb.appendChild(tr)});
 $("grid").classList.toggle("blur",room.state==="lobby");
 $("bonus").textContent=(room.bonus&&room.bonus.length&&room.state!=="lobby")?"🎁 今回のボーナス："+room.bonus.map(bonusText).join(" ／ "):"";
@@ -342,11 +363,11 @@ $("vbox").innerHTML=`<div style="text-align:center">`+
 (c.explain?`<p style="text-align:left">${esc(c.explain)}</p>`:"")+
 `<p id="rvwho" style="font-weight:700"></p>`+
 `<button class="main" id="okb">OK（次へ）</button> <span id="okc"></span>`+
-(room.host===uid?`<div style="margin-top:8px"><button class="zb" id="skipb">待たずに次へ</button></div>`:"")+`</div>`;
+`<div style="margin-top:8px" id="skipc" hidden><button class="zb" id="skipb">待たずに次へ</button></div>`+`</div>`;
 $("okb").onclick=()=>{update(ref(db,`rooms/${code}/players/${uid}`),{ok:r}).catch(()=>{});$("okb").disabled=true};
 if($("skipb"))$("skipb").onclick=()=>{advancedRound=r;advance()};
 $("review").hidden=false;updReview(r)}
-function updReview(r){const rw=$("rvwho");if(rw)rw.innerHTML=rvLine(r);const P=Object.values(room.players||{}),el=$("okc"),b=$("okb");if(el)el.textContent="OK "+P.filter(p=>p.ok===r).length+"/"+P.length;if(b&&room.players?.[uid]?.ok===r)b.disabled=true}
+function updReview(r){const rw=$("rvwho");if(rw)rw.innerHTML=rvLine(r);const P=Object.values(room.players||{}).filter(p=>!p.off),el=$("okc"),b=$("okb"),sc=$("skipc");if(sc)sc.hidden=room.host!==uid;if(el)el.textContent="OK "+P.filter(p=>p.ok===r).length+"/"+P.length;if(b&&room.players?.[uid]?.ok===r)b.disabled=true}
 // ---- 僅差カットイン ----
 const CLOSE_MS=200;let closeShown=-2;
 function checkClose(r,w){if(closeShown===r)return;let best=null;
@@ -388,7 +409,7 @@ $("bnbox").innerHTML="<h2 style='margin:0 0 8px'>🎁 今回のボーナス</h2>
 const el=$("bn");el.hidden=false;el.style.animation="none";void el.offsetWidth;el.style.animation="";setTimeout(()=>{el.hidden=true},12200)}
 function previewTimers(){const tick=setInterval(()=>{if(!room||room.state!=="preview"){clearInterval(tick);return}
 $("st").textContent="🔍 盤面を覚えよう！ 残り "+Math.max(0,Math.ceil((room.startAt-now())/1000))+" 秒"},250);
-if(room.host===uid)setTimeout(()=>{if(room.state==="preview")update(ref(db,"rooms/"+code),{state:"playing",round:0,startAt:now()+3000})},Math.max(0,room.startAt-now()))}
+setTimeout(()=>{if(room.host===uid&&room.state==="preview")update(ref(db,"rooms/"+code),{state:"playing",round:0,startAt:now()+3000})},Math.max(0,room.startAt-now())+300)}
 // ---- キャラと特殊能力（スキルゲージ制）----
 const GAUGE_MAX=5,GAUGE_START=4,GAUGE_LOW=2,STOP_START=2,GIRI_MS=200,SHUCHU_MS=1000,SLEEP_MS=3000,PEN_NORMAL=8,PEN_IRON=2;
 const SIGN_ONLY_OWNER=false,GIRI_SHARE=false;
@@ -540,9 +561,8 @@ function setBlind(on){blind=on;darkRefresh()}
 window.addEventListener("pointermove",e=>{if(dark){dpx=e.clientX;dpy=e.clientY;darkDraw()}},{passive:true});
 window.addEventListener("resize",()=>{if(dark||blind)darkDraw()});
 let skT;
-const restartSk=()=>{const b=$("skin").firstElementChild;b.style.animation="none";void b.offsetWidth;b.style.animation=""};
 const cutinSrc=c=>c.cutin_image||"images/cutin/"+c.ID+".png";
-function skillCutIn(c,name,title,sub,col){const el=$("skin"),ic=$("skic"),pic=$("skpic");el.style.setProperty("--sc",col);ic.innerHTML="";ic.hidden=false;pic.hidden=true;el.classList.remove("tall");pic.onload=()=>{pic.hidden=false;ic.hidden=true;el.classList.add("tall");restartSk()};pic.onerror=()=>{pic.hidden=true;ic.hidden=false;el.classList.remove("tall")};pic.src=cutinSrc(c);const im=document.createElement("img");im.src=c.image||CHAR_DIR+c.ID+".png";im.onerror=()=>{ic.innerHTML="";ic.textContent=ICON[c.ability]||"👤"};ic.appendChild(im);
+function skillCutIn(c,name,title,sub,col){const el=$("skin"),pic=$("skpic");el.style.setProperty("--sc",col);pic.hidden=true;pic.onload=()=>{pic.hidden=false};pic.onerror=()=>{pic.hidden=true};pic.src=cutinSrc(c);
 $("sk0").textContent=name;$("sk1").textContent=title;$("sk2").textContent=sub||"";el.hidden=false;const band=el.firstElementChild;band.style.animation="none";void band.offsetWidth;band.style.animation="";
 clearTimeout(skT);skT=setTimeout(()=>{el.hidden=true},2000);sting()}
 let skFree=0,ciBusy=0,resSk=false;const skDone=new Set();
@@ -600,19 +620,31 @@ const a=document.createElement("span");a.textContent=e;const b=document.createEl
 // ---- 結果発表 ----
 let myMiss=0,resultShown=false;
 $("resbtn").onclick=()=>showResults();
+let resAnimUsed=false;
 function showResults(){const kira=room.kira||[],P=room.players||{},st={};
-Object.entries(P).forEach(([id,v])=>st[id]={name:v.name,pt:SIM.tot[id]||0,n:0,k:0,miss:v.miss||0});
+Object.entries(P).forEach(([id,v])=>st[id]={id,name:v.name,pt:SIM.tot[id]||0,n:0,k:0,miss:v.miss||0});
 let fast=null;
 SIM.rounds.forEach(x=>{x.winners.forEach(u=>{const s=st[u];if(!s)return;s.n++;if(kira.includes(x.card))s.k++;const d=x.dm[u];if(d!=null&&(!fast||d<fast.d))fast={d,uid:u,id:x.card}})});
 const BR=bonusResult();Object.entries(BR.pts).forEach(([id,p])=>{if(st[id]){st[id].pt+=p;st[id].b=p}});
+const sk={};Object.keys(P).forEach(id=>sk[id]={use:0,pt:0,steal:0});
+SIM.usedLog.forEach(u=>Object.keys(u||{}).forEach(id=>{if(sk[id])sk[id].use++}));
+SIM.rounds.forEach(x=>{x.winners.forEach(u=>{(x.ex[u]||[]).forEach(t=>{const m=/\+(\d+)$/.exec(t);if(m&&sk[u])sk[u].pt+=+m[1]})});if(x.stolen&&sk[x.stolen.to])sk[x.stolen.to].steal++});
+BR.notes.forEach(n=>(n.plus||[]).forEach(id=>{if(sk[id])sk[id].pt+=2}));
+const anim=!resAnimUsed;resAnimUsed=true;
 const bh=BR.notes.map(n=>`<p>🎁 ${esc(n.label)}：${n.who.length?n.who.map(id=>esc(st[id]?.name||"誰か")+(n.plus&&n.plus.includes(id)?"（ボーナス+で+2）":"")).join("、")+(n.extra?"（"+esc(n.extra)+"）":"")+" +"+n.p+"点":"該当者なし"}</p>`).join("");
-const list=Object.values(st).sort((a,b)=>b.pt-a.pt||b.n-a.n),medal=["🥇","🥈","🥉"];
-const rows=list.map(s=>{const rk=1+list.filter(x=>x.pt>s.pt).length;return `<tr><td>${medal[rk-1]||rk}</td><td>${esc(s.name)}</td><td><b>${s.pt}</b>点${s.b?`<small>（ボーナス+${s.b}）</small>`:""}</td><td>${s.n}枚</td><td>${s.k?"✨"+s.k:""}</td></tr>`}).join("");
+const list=Object.values(st).sort((a,b)=>b.pt-a.pt||b.n-a.n),medal=["🥇","🥈","🥉"],N=list.length;
+const rows=list.map((s,i)=>{const rk=1+list.filter(x=>x.pt>s.pt).length,c=charOf(P[s.id].ch),a=ABIL[c.ability],q=sk[s.id];
+const skt=(a.t!=="passive"?"⚡"+q.use+"回 ":"")+(q.steal?"🏁"+q.steal+"回 ":"")+(q.pt?"+"+q.pt+"点":"")||"—";
+return `<tr class="rr${rk===1?" top":""}" style="--i:${N-1-i}"><td>${medal[rk-1]||rk}</td><td><span class="rav" data-id="${esc(s.id)}"></span>${esc(s.name)}</td><td><b>${s.pt}</b>点${s.b?`<small>（ボーナス+${s.b}）</small>`:""}</td><td>${s.n}枚</td><td>${s.k?"✨"+s.k:""}</td><td><small>${esc(skt)}</small></td></tr>`}).join("");
 const maxMiss=Math.max(0,...list.map(s=>s.miss)),kings=list.filter(s=>s.miss===maxMiss&&maxMiss>0).map(s=>esc(s.name)).join("、");
-$("rbox").innerHTML=`<h2 style="margin:0 0 8px">🏁 結果発表</h2><table style="width:100%;border-collapse:collapse;font-size:16px">${rows}</table>`+
-bh+coinLine()+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/1000).toFixed(2)+"秒・"+esc(songOf(fast.id).title)+"）":"なし"}</p>`+
-`<p>🙈 お手つき王：${kings?kings+"（"+maxMiss+"回）":"なし"}</p>`+
-`<div class="center"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
+const maxSk=Math.max(0,...Object.values(sk).map(q=>q.pt)),skKing=Object.entries(sk).filter(([id,q])=>q.pt===maxSk&&maxSk>0).map(([id])=>esc(st[id].name)).join("、");
+const aw=`<div class="rawd" style="--n:${N}">`+bh+coinLine()+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/1000).toFixed(2)+"秒・"+esc(songOf(fast.id).title)+"）":"なし"}</p>`+
+`<p>🙈 お手つき王：${kings?kings+"（"+maxMiss+"回）":"なし"}</p>`+`<p>🌟 スキル王：${skKing?skKing+"（スキルで+"+maxSk+"点）":"なし"}</p></div>`;
+const rb=$("rbox");rb.className=anim?"":"noanim";
+rb.innerHTML=`<h2 style="margin:0 0 8px">🏁 結果発表</h2><table style="width:100%;border-collapse:collapse;font-size:16px"><tbody>${rows}</tbody></table>`+aw+
+`<div class="center rawd" style="--n:${N}"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
+rb.querySelectorAll(".rav").forEach(e=>{const p=P[e.dataset.id];if(p)e.appendChild(avatar(charOf(p.ch),false,true))});
+if(anim)setTimeout(sting,(N-1)*600+250);
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;if(!resSk){resSk=true;resultSkills(BR,P)}}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 $("ver").textContent="ver. "+VERSION;
