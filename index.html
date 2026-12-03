@@ -204,7 +204,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.27 (2026-12-03)";
+const VERSION="3.28 (2026-12-03)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -404,8 +404,10 @@ el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.play
 let advancedRound=-2,lockT,lockI;
 const CUE_FILE="audio/クイズ出題1.mp3",TAP_FILE="audio/机をドンと叩く.mp3";
 let tapA=null;const tapGet=()=>{if(!tapA){tapA=new Audio(encodeURI(TAP_FILE));tapA.preload="auto"}return tapA};
-function preTap(){return new Promise(r=>{const a=tapGet();a.addEventListener("canplaythrough",r,{once:true});a.addEventListener("error",r,{once:true});a.load();setTimeout(r,6000)})}
-function tapSfx(){try{const a=tapGet().cloneNode(true);a.volume=vol;a.play().catch(()=>{})}catch(e){}}
+let tapBuf=null;
+function preTap(){return fetch(encodeURI(TAP_FILE)).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(ab=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();return new Promise((ok,ng)=>ctx.decodeAudioData(ab,ok,ng))}).then(b=>{tapBuf=b}).catch(()=>{tapGet().load()})}
+function tapSfx(){try{if(tapBuf&&ctx){if(ctx.state!=="running")ctx.resume();const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=tapBuf;g.gain.value=vol;s.connect(g);g.connect(ctx.destination);s.start(0);return}
+const a=tapGet().cloneNode(true);a.volume=vol;a.play().catch(()=>{})}catch(e){}}
 let cueAudio=null;
 function cue(){if(cueAudio===null){cueAudio=new Audio(encodeURI(CUE_FILE));cueAudio.preload="auto"}
 try{cueAudio.pause();cueAudio.currentTime=0;cueAudio.volume=vol;cueAudio.play().catch(()=>cueSynth())}catch(e){cueSynth()}}
