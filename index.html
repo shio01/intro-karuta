@@ -63,7 +63,8 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #hchars .cbg[hidden]{display:none}
 .ctitle{font-size:14px;color:var(--mut);margin-bottom:8px;font-weight:700}
 #hchars .row{flex-wrap:wrap;gap:8px;margin-bottom:14px}
-#hchars .chb{justify-content:flex-start;flex-direction:column;width:88px;padding:6px 4px;gap:4px;text-align:center;font-size:12px}
+#hlist{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#hchars .chb{justify-content:flex-start;flex-direction:column;width:auto;min-width:0;overflow:hidden;padding:6px 4px;gap:4px;text-align:center;font-size:12px}
 #hchars .chb .av{width:56px;height:56px;font-size:34px}
 #hchars .chb.lock{opacity:.9}
 #hchars .chb small{font-size:11px;color:var(--mut)}
@@ -101,7 +102,7 @@ body.pen,body.pen *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 #cdtxt{font-size:16px;line-height:1.7;color:var(--fg)}
 #start:disabled{opacity:.6;cursor:default}
 body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64px}
-@media(max-width:700px){#hchars{position:static;width:100%;height:auto;margin-top:12px;border:2px solid var(--line);border-radius:12px;overflow:hidden}body.onhome main{padding:60px 16px 16px}#coinv{right:12px;top:10px}#hchars .cbg{height:100%}}
+@media(max-width:700px){#hchars .chb .av{width:44px;height:44px;font-size:26px}#hchars .chb{font-size:11px}#hchars{position:static;width:100%;height:auto;margin-top:12px;border:2px solid var(--line);border-radius:12px;overflow:hidden}body.onhome main{padding:60px 16px 16px}#coinv{right:12px;top:10px}#hchars .cbg{height:100%}}
 .chb{display:flex;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer;text-align:left}
 .chb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
@@ -222,7 +223,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.33 (2026-12-03)";
+const VERSION="3.34 (2026-12-03)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -700,6 +701,8 @@ const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=10,CHAR_DIR="images/chars/";
 let SV={coins:0,owned:[],sel:"",st:{},ach:{},sp:{}},coinGiven=null,lastGain=0,lastAch=[];
 try{const raw=localStorage.getItem("ik_save"),v=JSON.parse(raw||"{}");SV={coins:raw===null?COIN_INIT:(+v.coins||0),owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||"",sp:v.sp&&typeof v.sp==="object"?v.sp:{},st:v.st&&typeof v.st==="object"?v.st:{},ach:v.ach&&typeof v.ach==="object"?v.ach:{}}}catch(e){}
 const persist=()=>{try{localStorage.setItem("ik_save",JSON.stringify(SV))}catch(e){}};
+if(!SV.sp.dbg500){SV.sp.dbg500=1;SV.coins+=500;persist()}
+const ACH_SEC=a=>a[0]==="ownedN";
 const ACH=[["games",1,"🌱","はじめの一歩","1回ゲームを最後まで遊ぶ"],["games",10,"🎴","常連さん","10回ゲームを遊ぶ"],["games",50,"🏅","かるた名人","50回ゲームを遊ぶ"],
 ["wins",1,"🥇","初勝利","1位になる"],["wins",10,"🏆","勝ち上がり","合計10回1位になる"],["wins",30,"👑","無双","合計30回1位になる"],
 ["cards",1,"🃏","はじめての札","札を1枚取る"],["cards",100,"💯","百首の道","合計100枚の札を取る"],["cards",500,"🌟","札の達人","合計500枚の札を取る"],
@@ -716,7 +719,7 @@ let achQ=[];
 function achPop(a){const b=$("achpop")||(()=>{const d=document.createElement("div");d.id="achpop";document.body.appendChild(d);return d})();const e=document.createElement("div");e.textContent="🏆 実績解除！ "+a[2]+" "+a[3];b.appendChild(e);setTimeout(()=>e.remove(),3700)}
 function checkAch(){const got=[];ACH.forEach(a=>{const id=a[0]+":"+achT(a);if(!SV.ach[id]&&chars.length&&stv(a[0])>=achT(a)){SV.ach[id]=Date.now();got.push(a)}});if(got.length){persist();got.forEach((a,i)=>setTimeout(()=>achPop(a),i*900))}return got}
 function showAch(){const o=document.createElement("div");o.id="achov";const done=ACH.filter(a=>SV.ach[a[0]+":"+achT(a)]).length;
-o.innerHTML='<div class="box"><h3>🏆 実績　'+done+" / "+ACH.length+'</h3><div class="lst">'+ACH.map(a=>{const ok=SV.ach[a[0]+":"+achT(a)],t=achT(a),c=Math.min(stv(a[0]),t);return'<div class="ac'+(ok?" done":"")+'"><span class="ic">'+a[2]+'</span><div><b>'+esc(a[3])+'</b><small>'+esc(a[4])+'</small></div><span class="pg">'+(ok?"達成":c+" / "+t)+'</span></div>'}).join("")+'</div><button class="main" style="margin-top:10px">閉じる</button></div>';
+o.innerHTML='<div class="box"><h3>🏆 実績　'+done+" / "+ACH.length+'</h3><div class="lst">'+ACH.map(a=>{const ok=SV.ach[a[0]+":"+achT(a)],t=achT(a),c=Math.min(stv(a[0]),t),hid=ACH_SEC(a)&&!ok;return'<div class="ac'+(ok?" done":"")+'"><span class="ic">'+(hid?"❓":a[2])+'</span><div><b>'+(hid?"？？？":esc(a[3]))+'</b><small>'+(hid?"？？？":esc(a[4]))+'</small></div><span class="pg">'+(ok?"達成":hid?"？ / ？":c+" / "+t)+'</span></div>'}).join("")+'</div><button class="main" style="margin-top:10px">閉じる</button></div>';
 o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON")o.remove()};document.body.appendChild(o)}
 const owned=id=>SV.owned.includes(id)||id===chars[0].ID;
 const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
@@ -733,10 +736,12 @@ if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hid
 bg.style.filter=has?"":"brightness(0)";
 const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要ゲージ量："+gMaxOf(ch);
 $("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,ch.ability_desc_shop||"（未開放）"))+'</div>';
-const left=chars.filter(c=>visible(c)&&!owned(c.ID)),g=$("gbtn");g.textContent=left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
+const left=chars.filter(inPool),g=$("gbtn");g.textContent=left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
 const tierOf=c=>{const m=/^icon_?([A-Za-z])$/i.exec(c.ID),i=m?m[1].toUpperCase().charCodeAt(0)-65:chars.indexOf(c);return i<=9?0:i<=12?1:2};
 const tierDone=n=>chars.filter(c=>tierOf(c)<=n).every(c=>owned(c.ID));
-const visible=c=>owned(c.ID)||tierOf(c)===0||(tierOf(c)===1&&tierDone(0));
+const pulled=()=>SV.owned.some(id=>id!==chars[0].ID);
+const visible=c=>owned(c.ID)||c.ID===chars[0].ID||(tierOf(c)===0&&pulled())||(tierOf(c)===1&&tierDone(0));
+const inPool=c=>!owned(c.ID)&&(tierOf(c)===0||(tierOf(c)===1&&tierDone(0)));
 function modal(fill,cb,delay){const o=document.createElement("div");o.id="gres";const b=document.createElement("div");b.className="gb";const t=document.createElement("div");fill(b,t);b.appendChild(t);o.appendChild(b);let ready=false;
 o.onclick=e=>{if(ready&&(e.target===o||e.target.tagName==="BUTTON")){o.remove();if(cb)cb()}};document.body.appendChild(o);
 t.style.transition="opacity .6s";t.style.opacity=0;setTimeout(()=>{const a=b.firstChild;if(a&&a.classList){a.classList.remove("sil");a.classList.add("rev")}t.style.opacity=1;ready=true;sting()},delay)}
@@ -747,7 +752,7 @@ modal((b,t)=>{const e=document.createElement("div");e.style.cssText="font-size:5
 const n=chars.find(c=>tierOf(c)===2);
 if(n&&tierDone(1)&&!owned(n.ID)){SV.owned.push(n.ID);SV.sp.n=1;viewId=n.ID;persist();renderHome();revealChar(n,"🎁 全キャラ制覇のご褒美！　特別なキャラが開放されました",surprise,true);return}
 checkAch()}
-function gacha(){const left=chars.filter(c=>visible(c)&&!owned(c.ID));if(!left.length)return;if(SV.coins<GACHA_COST){shakeEl($("gbtn"));shakeEl($("coinv"));toast("🪙 コインが足りません（"+SV.coins+" / "+GACHA_COST+"）");return}
+function gacha(){const left=chars.filter(inPool);if(!left.length)return;if(SV.coins<GACHA_COST){shakeEl($("gbtn"));shakeEl($("coinv"));toast("🪙 コインが足りません（"+SV.coins+" / "+GACHA_COST+"）");return}
 const c=left[Math.floor(Math.random()*left.length)];SV.coins-=GACHA_COST;SV.owned.push(c.ID);SV.sel=c.ID;viewId=c.ID;SV.st.gachas=(+SV.st.gachas||0)+1;persist();renderHome();
 revealChar(c,"🎉 新しいキャラを開放！",surprise)}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
