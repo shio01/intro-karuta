@@ -53,6 +53,10 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 @keyframes bnf{0%{opacity:0;transform:scale(.9)}8%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
 .mc{position:absolute;transform:scale(var(--inv,1));transform-origin:0 0;pointer-events:none;opacity:.45;transition:left .1s linear,top .1s linear;z-index:3}
 .mc i{display:block;width:14px;height:14px;background:var(--c);clip-path:polygon(0 0,100% 45%,45% 100%)}
+.mc.zz{opacity:.8}.mc.zz i{filter:grayscale(.8) brightness(.9)}.mc.zz::after{content:"Zzz";position:absolute;left:12px;top:-20px;font-size:16px;font-weight:900;color:#5b6bd6;text-shadow:0 0 3px #fff;animation:zzf 1.3s ease-in-out infinite}
+@keyframes zzf{0%{transform:translate(0,6px) scale(.7);opacity:0}30%{opacity:1}100%{transform:translate(10px,-12px) scale(1.15);opacity:0}}
+body.zzc,body.zzc *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40'%3E%3Ctext x='2' y='30' font-size='26' font-weight='900' font-family='sans-serif' fill='%235b6bd6' stroke='white' stroke-width='4' paint-order='stroke'%3EZzz%3C/text%3E%3C/svg%3E") 6 20, wait !important}
+body.signimg .card.mk::before{content:"";width:30px;height:30px;font-size:0;background:var(--signimg) center/contain no-repeat;filter:brightness(0)}
 .mc b{position:absolute;left:14px;top:12px;font-size:11px;white-space:nowrap;color:var(--c)}
 .center{text-align:center;margin:14px 0}
 #bonus{font-size:13px;color:var(--mut);margin:2px 0 6px}
@@ -429,7 +433,8 @@ function drawCursors(){const layer=$("cur"),n=now();
 Object.keys(cel).forEach(id=>{if(!lastC[id]||id===uid||n-lastC[id].t>4000){cel[id].remove();delete cel[id]}});
 Object.entries(lastC).forEach(([id,v])=>{if(id===uid||n-v.t>4000)return;let el=cel[id];
 if(!el){el=document.createElement("div");el.className="mc";el.style.setProperty("--c",`hsl(${hash(id)%360} 70% 50%)`);el.innerHTML="<i></i><b></b>";layer.appendChild(el);cel[id]=el}
-el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||""})}
+el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||"";el.classList.toggle("zz",!!(sleepW&&sleepW.by!==id&&n<sleepW.until))})}
+let sleepW=null;
 // ---- 合図の音・答え合わせ ----
 let advancedRound=-2,lockT,lockI;
 const CUE_FILE="audio/クイズ出題1.mp3",TAP_FILE="audio/机をドンと叩く.mp3";
@@ -646,6 +651,7 @@ const c=charOf(p.ch),a=ABIL[f.k],who=id===uid?"あなた":p.name;
 if(a){const isDp=f.k==="daiPunch",end=queueSk(c,who,f.via?abN(c)+"→"+a.n:abN(c),skSub(f.k),skCol(f.k),isDp?DP_CUT:undefined);
 if(isDp){const k=id+":"+f.r;if(dpHold.has(k))setTimeout(()=>dpGather(k),Math.max(0,end-Date.now()));dpAdvMs=Math.max(0,end-Date.now())+DP_GATHER+DP_DEAL+500}}
 if(f.k==="look"&&id!==uid&&room.state==="playing"){setDark(true);toast("👀 視界が狭くなった！札を押すと解除")}
+if(f.k==="sleep"){sleepW={by:id,until:f.t+(f.dur||SLEEP_MS)};drawCursors()}
 if(f.k==="sleep"&&id!==uid){const dur=f.dur||SLEEP_MS;frozenUntil=f.t+dur;$("st").textContent="😴 のんびり… 少しの間、押せません";
 setTimeout(()=>{if(room.round===f.r&&room.state==="playing"&&!roundDone(f.r)&&now()>=frozenUntil&&!locked)$("st").textContent="🎵 この曲はどれ？"},dur+100)}})}
 let dark=false,blind=false,dpx=0,dpy=0;
@@ -699,7 +705,7 @@ function banner(t,sub,col){const o=$("bnr");if(o)o.remove();const d=document.cre
 function confetti(n,top){n=n||60;const cols=["#ffd700","#ffec7a","#ffb300","#fff3b0"];for(let i=0;i<n;i++){const e=document.createElement("div");e.className="cf"+(top?" top":"");e.style.left=Math.random()*100+"vw";e.style.background=cols[i%4];
 e.style.setProperty("--dx",(Math.random()*160-80)+"px");e.style.setProperty("--rot",(Math.random()*900-450)+"deg");e.style.animationDuration=(1.8+Math.random()*1.6)+"s";e.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(e);setTimeout(()=>e.remove(),4200)}}
 let lastShown=-1;function lastFx(on,r){if(on&&lastShown!==r){lastShown=r;banner("ラスト！","最後の1曲","#e53935")}}
-setInterval(()=>{document.body.classList.toggle("pen",!!(room&&room.state==="playing"&&locked&&!roundDone(room.round)))},100);
+setInterval(()=>{document.body.classList.toggle("zzc",!!(room&&room.state==="playing"&&now()<frozenUntil&&sleepW&&sleepW.by!==uid&&now()<sleepW.until));if(sleepW&&now()<sleepW.until+300)drawCursors();document.body.classList.toggle("pen",!!(room&&room.state==="playing"&&locked&&!roundDone(room.round)))},100);
 function shakeEl(e){if(!e)return;e.classList.remove("shake","bad");void e.offsetWidth;e.classList.add("shake","bad");setTimeout(()=>e.classList.remove("shake","bad"),600)}
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2700)}
 // ---- お手つき通知 ----
@@ -708,6 +714,8 @@ function missCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const m
 fly("🙅",(p.name||"誰か")+" がお手つき！");toast("🙅 "+(p.name||"誰か")+" がお手つき！")}) }
 // ---- カットイン確認（一人で見る用）----
 // ---- 所持キャラ・コイン・ショップ ----
+const SIGN_IMG=(CFG.SIGN_IMG||"images/sign.png");
+(()=>{const im=new Image();im.onload=()=>{document.documentElement.style.setProperty("--signimg",`url("${encodeURI(SIGN_IMG)}")`);document.body.classList.add("signimg")};im.src=encodeURI(SIGN_IMG)})();
 const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=0,CHAR_DIR="images/chars/";
 let SV={coins:0,owned:[],sel:"",st:{},ach:{},sp:{}},coinGiven=null,lastGain=0,lastAch=[];
 try{const raw=localStorage.getItem("ik_save"),v=JSON.parse(raw||"{}");SV={coins:raw===null?COIN_INIT:(+v.coins||0),owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||"",sp:v.sp&&typeof v.sp==="object"?v.sp:{},st:v.st&&typeof v.st==="object"?v.st:{},ach:v.ach&&typeof v.ach==="object"?v.ach:{}}}catch(e){}
