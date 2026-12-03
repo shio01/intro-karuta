@@ -204,7 +204,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.26 (2026-12-03)";
+const VERSION="3.27 (2026-12-03)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -310,7 +310,7 @@ const step=()=>{const n=notes[i++%10],o=ctx.createOscillator(),g=ctx.createGain(
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+n.d);
 o.connect(g).connect(master);o.start(t);o.stop(t+n.d+.02);timer=setTimeout(step,n.d*1000)};step()}
 
-async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||now()<frozenUntil||roundDone(r))return;
+async function tap(c,b){const r=room.round;if(room.state!=="playing"||locked||now()<room.startAt||now()<frozenUntil||roundDone(r))return;tapSfx();
 if(c.ID!==room.quiz[r]){const k=myAbil(),iron=k==="ironheart"||curPas(uid)==="ironheart";update(ref(db,`rooms/${code}/players/${uid}`),{miss:++myMiss,ms:{r,t:now()}}).catch(()=>{});locked=true;b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),400);clearInterval(lockI);clearTimeout(lockT);
 if(k==="sleep")setBlind(true);
 const PEN=iron?PEN_IRON:PEN_NORMAL;$("st").textContent="❌ お手つき！"+PEN+"秒休み";let n=PEN;lockI=setInterval(()=>{n--;if(n>0&&locked&&room.round===r&&!roundDone(r))$("st").textContent="❌ お手つき！あと"+n+"秒";if(n<=0)clearInterval(lockI)},1000);
@@ -402,7 +402,10 @@ if(!el){el=document.createElement("div");el.className="mc";el.style.setProperty(
 el.style.left=v.x+"px";el.style.top=v.y+"px";el.lastChild.textContent=room?.players?.[id]?.name||""})}
 // ---- 合図の音・答え合わせ ----
 let advancedRound=-2,lockT,lockI;
-const CUE_FILE="audio/クイズ出題1.mp3";
+const CUE_FILE="audio/クイズ出題1.mp3",TAP_FILE="audio/机をドンと叩く.mp3";
+let tapA=null;const tapGet=()=>{if(!tapA){tapA=new Audio(encodeURI(TAP_FILE));tapA.preload="auto"}return tapA};
+function preTap(){return new Promise(r=>{const a=tapGet();a.addEventListener("canplaythrough",r,{once:true});a.addEventListener("error",r,{once:true});a.load();setTimeout(r,6000)})}
+function tapSfx(){try{const a=tapGet().cloneNode(true);a.volume=vol;a.play().catch(()=>{})}catch(e){}}
 let cueAudio=null;
 function cue(){if(cueAudio===null){cueAudio=new Audio(encodeURI(CUE_FILE));cueAudio.preload="auto"}
 try{cueAudio.pause();cueAudio.currentTime=0;cueAudio.volume=vol;cueAudio.play().catch(()=>cueSynth())}catch(e){cueSynth()}}
@@ -629,7 +632,7 @@ const t=setTimeout(()=>fin(false),8000);a.preload="auto";a.addEventListener("can
 function preImg(c){preCutin(c);const im=ciCache[c.ID];return new Promise(r=>{if(im.complete)return r();im.addEventListener("load",r);im.addEventListener("error",r)}).then(()=>im.decode?im.decode().catch(()=>{}):0)}
 let assetP=null;
 function preAv(c){return new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>r();im.src=c.image||CHAR_DIR+c.ID+".png"})}
-function loadAssets(){if(assetP)return assetP;return assetP=new Promise(resolve=>{const items=[];chars.forEach(c=>{items.push(()=>preAv(c));items.push(()=>preImg(c));items.push(()=>preVoice(c))});
+function loadAssets(){if(assetP)return assetP;return assetP=new Promise(resolve=>{const items=[];items.push(()=>preTap());chars.forEach(c=>{items.push(()=>preAv(c));items.push(()=>preImg(c));items.push(()=>preVoice(c))});
 let done=0;const N=items.length,ov=$("loading");ov.hidden=false;
 const upd=()=>{$("ldbar").style.width=(N?done/N*100:100)+"%";$("ldtxt").textContent="読み込み中… "+done+" / "+N};upd();
 let fin=false;const end=()=>{if(fin)return;fin=true;ov.hidden=true;resolve()};const tm=setTimeout(end,25000);
