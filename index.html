@@ -59,11 +59,11 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #hchars{position:fixed;right:0;bottom:0;top:0;width:50vw;z-index:5;overflow:auto;background:var(--bg);border-left:1px solid var(--line)}
 #coinv{position:fixed;top:14px;right:calc(50vw + 24px);z-index:6;font-weight:800;font-size:20px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:4px 16px}
 #hchars .cin{position:relative;z-index:1;padding:20px 24px}
-#hchars .cbg{position:absolute;right:0;bottom:0;height:100%;max-width:100%;object-fit:contain;object-position:right bottom;opacity:.22;pointer-events:none;z-index:0}
+#hchars .cbg{position:absolute;right:0;bottom:0;height:100%;max-width:46%;object-fit:contain;object-position:right bottom;opacity:.17;pointer-events:none;z-index:0}
 #hchars .cbg[hidden]{display:none}
 .ctitle{font-size:14px;color:var(--mut);margin-bottom:8px;font-weight:700}
 #hchars .row{flex-wrap:wrap;gap:8px;margin-bottom:14px}
-#hlist{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}#cdet{position:relative;margin-top:14px;min-height:300px;overflow:hidden;border-radius:12px}#cdet #cdesc{position:relative;z-index:1}
+#hlist{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}#hlist{max-width:52%}
 #hchars .chb{justify-content:flex-start;flex-direction:column;width:auto;min-width:0;overflow:hidden;padding:6px 4px;gap:4px;text-align:center;font-size:12px}
 #hchars .chb .av{width:56px;height:56px;font-size:34px}
 #hchars .chb.lock{opacity:.9}
@@ -88,10 +88,6 @@ body.pen,body.pen *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .gspot{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.6) 0,rgba(255,255,255,.2) 150px,transparent 330px);animation:gsp 1s ease-out}@keyframes gsp{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
 .gst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);animation:gsl 1.6s ease-out}.gst .av{width:150px;height:150px;font-size:90px}@keyframes gsl{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .gflash{position:absolute;inset:0;background:#fff;animation:gfl .7s ease-out forwards;pointer-events:none}@keyframes gfl{from{opacity:1}to{opacity:0}}
-.gband{position:absolute;left:0;right:0;top:50%;height:230px;transform:translateY(-50%);background:linear-gradient(90deg,transparent,rgba(255,193,7,.92) 18%,rgba(255,111,0,.92) 82%,transparent);animation:gbd 1.4s ease-in-out forwards;overflow:visible}
-@keyframes gbd{0%{opacity:0;transform:translateY(-50%) scaleY(.1)}15%{opacity:1;transform:translateY(-50%) scaleY(1)}85%{opacity:1}100%{opacity:0}}
-.gbn{position:absolute;left:8%;top:50%;transform:translateY(-50%);font-size:clamp(28px,6vw,54px);font-weight:900;color:#fff;text-shadow:0 3px 0 #b71c1c,0 0 12px #000}.gbn small{display:block;font-size:.45em}
-.gci{position:absolute;bottom:-20px;height:150%;max-height:480px;animation:gcs 1.4s ease-out forwards}@keyframes gcs{from{right:-30%}to{right:12%}}
 #bgmbtn,#achbtn{position:fixed;top:14px;left:14px;z-index:6;padding:4px 12px;font-size:18px}#achbtn{left:64px}body:not(.onhome) #bgmbtn,body:not(.onhome) #achbtn{display:none}
 #achov{position:fixed;inset:0;z-index:66;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 #achov .box{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;width:min(560px,94vw);max-height:86vh;display:flex;flex-direction:column}
@@ -109,7 +105,7 @@ body.pen,body.pen *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 #cdtxt{font-size:16px;line-height:1.7;color:var(--fg)}
 #start:disabled{opacity:.6;cursor:default}
 body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64px}
-@media(max-width:700px){#hchars .chb .av{width:44px;height:44px;font-size:26px}#hchars .chb{font-size:11px}#hchars{position:static;width:100%;height:auto;margin-top:12px;border:2px solid var(--line);border-radius:12px;overflow:hidden}body.onhome main{padding:60px 16px 16px}#coinv{right:12px;top:10px}#hchars .cbg{height:100%}}
+@media(max-width:700px){#hlist{max-width:none}#hchars .cbg{max-width:100%}#hchars .chb .av{width:44px;height:44px;font-size:26px}#hchars .chb{font-size:11px}#hchars{position:static;width:100%;height:auto;margin-top:12px;border:2px solid var(--line);border-radius:12px;overflow:hidden}body.onhome main{padding:60px 16px 16px}#coinv{right:12px;top:10px}#hchars .cbg{height:100%}}
 .chb{display:flex;align-items:center;gap:6px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer;text-align:left}
 .chb.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .chb img{width:34px;height:34px;object-fit:cover;border-radius:8px}
@@ -192,7 +188,7 @@ body.onhome main{max-width:none;margin:0;padding:72px calc(50vw + 16px) 16px 64p
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
  <div class="ver" id="ver"></div>
- <div id="hchars"><div class="cin"><div class="ctitle">キャラ選択</div><div id="gwrap"><button class="main" id="gbtn"></button></div><div class="row" id="hlist"></div><div id="cdet"><img class="cbg" id="cbg" alt=""><div id="cdesc"></div></div></div></div>
+ <div id="hchars"><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div id="gwrap"><button class="main" id="gbtn"></button></div><div class="row" id="hlist"></div><div id="cdesc"></div></div></div>
 </section>
 <section id="room" hidden>
  <div class="hud"><div class="hl">
@@ -230,7 +226,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.35 (2026-12-03)";
+const VERSION="3.36 (2026-12-04)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -754,15 +750,14 @@ o.onclick=e=>{if(ready&&(e.target===o||e.target.tagName==="BUTTON")){o.remove();
 t.style.transition="opacity .6s";t.style.opacity=0;setTimeout(()=>{const a=b.firstChild;if(a&&a.classList){a.classList.remove("sil");a.classList.add("rev")}t.style.opacity=1;ready=true;sting()},delay)}
 function revealChar(c,head,cb,gold){const first=gold||(+SV.st.gachas||0)<=1;const o=document.createElement("div");o.id="gres";o.style.background="rgba(0,0,0,.9)";
 const spot=document.createElement("div");spot.className="gspot";const stg=document.createElement("div");stg.className="gst";stg.appendChild(avatar(c,true));
-const fl=document.createElement("div");fl.className="gflash";const band=document.createElement("div");band.className="gband";
-band.innerHTML='<div class="gbn">'+esc(c.name)+"<small>"+esc(abN(c))+"</small></div>";const ci=document.createElement("img");ci.className="gci";ci.alt="";ci.onerror=()=>ci.remove();ci.src=cutinSrc(c);band.appendChild(ci);
+const fl=document.createElement("div");fl.className="gflash";
 const box=document.createElement("div");box.className="gb";box.hidden=true;if(gold)box.style.borderColor="#ffb300";box.appendChild(avatar(c,false));
 const t=document.createElement("div");t.innerHTML='<div style="font-size:13px;color:'+(gold?"#e65100":"var(--mut)")+'">'+head+'</div><div style="font-size:24px;font-weight:800;margin:4px 0">'+esc(c.name)+'</div><div style="font-weight:700">'+esc(abN(c))+'</div><div style="font-size:13px;margin:6px 0 12px;max-width:340px">'+tagHtml(c)+descHtml(c,abD(c))+'</div><button class="main">OK</button>';box.appendChild(t);
-o.append(spot,stg,band,fl,box);document.body.appendChild(o);band.style.display="none";fl.style.display="none";
+o.append(spot,stg,fl,box);document.body.appendChild(o);fl.style.display="none";
 const tms=[];let ready=false,st=0;const T=(f,ms)=>tms.push(setTimeout(f,ms));
-const burst=()=>{if(st>=1)return;st=1;stg.remove();spot.remove();fl.style.display="block";band.style.display="block";confetti(first?150:50,true);sting()};
-const end=()=>{if(st>=2)return;burst();st=2;band.remove();fl.remove();box.hidden=false;const a=box.firstChild;if(a&&a.classList){a.classList.add("rev")}ready=true};
-T(burst,1700);T(end,3100);
+const burst=()=>{if(st>=1)return;st=1;stg.remove();spot.remove();fl.style.display="block";confetti(first?150:50,true);sting()};
+const end=()=>{if(st>=2)return;burst();st=2;fl.remove();box.hidden=false;const a=box.firstChild;if(a&&a.classList){a.classList.add("rev")}ready=true};
+T(burst,1700);T(end,2300);
 o.onclick=e=>{if(!ready){tms.forEach(clearTimeout);end();return}if(e.target===o||e.target.tagName==="BUTTON"){o.remove();if(cb)cb()}}}
 function msgModal(title,body,cb){modal((b,t)=>{const e=document.createElement("div");e.style.cssText="font-size:54px;margin-bottom:6px";e.textContent="❓❓❓";b.appendChild(e);b.style.borderColor="#ffb300";t.innerHTML='<div style="font-size:20px;font-weight:800">'+title+'</div><div style="font-size:13px;margin:8px 0 12px;max-width:320px">'+body+'</div><button class="main">OK</button>'},cb,500)}
 function surprise(){SV.sp=SV.sp||{};
