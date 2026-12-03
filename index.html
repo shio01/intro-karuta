@@ -231,7 +231,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.37 (2026-12-04)";
+const VERSION="1.0";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -281,8 +281,11 @@ const n=Math.max(1,Math.min(deck.length,parseInt($("qn").value)||20));
 const quiz=shuffle(deck).slice(0,n);
 const kira=shuffle(deck).slice(0,Math.min(4,deck.length));
 const bonus=makeBonus(quiz);
-code=String(Math.floor(1000+Math.random()*9000));say("部屋を作成中…");
-await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,bonus,players:{[uid]:{name:nm(),ch:mySel()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");
+say("部屋を作成中…");let made=false;
+for(let i=0;i<10&&!made;i++){code=String(Math.floor(1000+Math.random()*9000));
+try{await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,state:"lobby",round:-1,startAt:0,deck,quiz,kira,bonus,players:{[uid]:{name:nm(),ch:mySel()}}}),8000,"データベースに書き込めません。databaseURLとルールを確認してください");made=true}
+catch(e){if(!/permission/i.test(String(e&&e.message)))throw e}}
+if(!made){code=null;return say("部屋を作れませんでした（Permission denied）。Firebaseのルールを確認してください")}
 say("");enter()}catch(e){say("エラー: "+e.message)}};
 $("join").onclick=async()=>{try{unlock();say("接続中…");await tmo(ready,8000,LOGIN_ERR);
 code=$("code").value.trim();const s=await tmo(get(ref(db,"rooms/"+code)),8000,"データベースに接続できません。databaseURLを確認してください");
@@ -705,11 +708,11 @@ function missCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const m
 fly("🙅",(p.name||"誰か")+" がお手つき！");toast("🙅 "+(p.name||"誰か")+" がお手つき！")}) }
 // ---- カットイン確認（一人で見る用）----
 // ---- 所持キャラ・コイン・ショップ ----
-const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=10,CHAR_DIR="images/chars/";
+const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=0,CHAR_DIR="images/chars/";
 let SV={coins:0,owned:[],sel:"",st:{},ach:{},sp:{}},coinGiven=null,lastGain=0,lastAch=[];
 try{const raw=localStorage.getItem("ik_save"),v=JSON.parse(raw||"{}");SV={coins:raw===null?COIN_INIT:(+v.coins||0),owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||"",sp:v.sp&&typeof v.sp==="object"?v.sp:{},st:v.st&&typeof v.st==="object"?v.st:{},ach:v.ach&&typeof v.ach==="object"?v.ach:{}}}catch(e){}
 const persist=()=>{try{localStorage.setItem("ik_save",JSON.stringify(SV))}catch(e){}};
-if(!SV.sp.dbg500){SV.sp.dbg500=1;SV.coins+=500;persist()}
+if(!SV.sp.gu&&!(+SV.st.games)&&(SV.owned.length>0||SV.coins>0)){SV.sp.gu=1;persist()}
 if(!SV.sp.b&&SV.owned.length>0){SV.sp.b=1;SV.sp.k=SV.sp.k||0;persist()}
 const ACH_SEC=a=>a[0]==="ownedN";
 const ACH=[["games",1,"🌱","はじめの一歩","1回ゲームを最後まで遊ぶ"],["games",10,"🎴","常連さん","10回ゲームを遊ぶ"],["games",50,"🏅","かるた名人","50回ゲームを遊ぶ"],
@@ -727,8 +730,8 @@ const stv=k=>k==="ownedN"?(chars||[]).filter(c=>owned(c.ID)).length:(+SV.st[k]||
 let achQ=[];
 function achPop(a){const b=$("achpop")||(()=>{const d=document.createElement("div");d.id="achpop";document.body.appendChild(d);return d})();const e=document.createElement("div");e.textContent="🏆 実績解除！ "+a[2]+" "+a[3];b.appendChild(e);setTimeout(()=>e.remove(),3700)}
 function checkAch(){const got=[];ACH.forEach(a=>{const id=a[0]+":"+achT(a);if(!SV.ach[id]&&chars.length&&stv(a[0])>=achT(a)){SV.ach[id]=Date.now();got.push(a)}});if(got.length){persist();got.forEach((a,i)=>setTimeout(()=>achPop(a),i*900))}return got}
-function showAch(){const o=document.createElement("div");o.id="achov";const done=ACH.filter(a=>SV.ach[a[0]+":"+achT(a)]).length;
-o.innerHTML='<div class="box"><h3>🏆 実績　'+done+" / "+ACH.length+'</h3><div class="lst">'+ACH.map(a=>{const ok=SV.ach[a[0]+":"+achT(a)],t=achT(a),c=Math.min(stv(a[0]),t),hid=ACH_SEC(a)&&!ok;return'<div class="ac'+(ok?" done":"")+'"><span class="ic">'+(hid?"❓":a[2])+'</span><div><b>'+(hid?"？？？":esc(a[3]))+'</b><small>'+(hid?"？？？":esc(a[4]))+'</small></div><span class="pg">'+(ok?"達成":hid?"？ / ？":c+" / "+t)+'</span></div>'}).join("")+'</div><button class="main" style="margin-top:10px">閉じる</button></div>';
+function showAch(){const o=document.createElement("div");o.id="achov";const L=ACH.filter(a=>SV.sp.gu||a[0]!=="gachas"),done=L.filter(a=>SV.ach[a[0]+":"+achT(a)]).length;
+o.innerHTML='<div class="box"><h3>🏆 実績　'+done+" / "+L.length+'</h3><div class="lst">'+L.map(a=>{const ok=SV.ach[a[0]+":"+achT(a)],t=achT(a),c=Math.min(stv(a[0]),t),hid=ACH_SEC(a)&&!ok;return'<div class="ac'+(ok?" done":"")+'"><span class="ic">'+(hid?"❓":a[2])+'</span><div><b>'+(hid?"？？？":esc(a[3]))+'</b><small>'+(hid?"？？？":esc(a[4]))+'</small></div><span class="pg">'+(ok?"達成":hid?"？ / ？":c+" / "+t)+'</span></div>'}).join("")+'</div><button class="main" style="margin-top:10px">閉じる</button></div>';
 o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON")o.remove()};document.body.appendChild(o)}
 const owned=id=>SV.owned.includes(id)||id===chars[0].ID;
 const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
@@ -745,7 +748,8 @@ if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hid
 bg.style.filter=has?"":"brightness(0)";
 const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要ゲージ量："+gMaxOf(ch);
 $("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,ch.ability_desc_shop||"（未開放）"))+'</div>';
-const left=chars.filter(inPool),g=$("gbtn");g.textContent=left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
+const left=chars.filter(inPool),g=$("gbtn"),op=gachaOpen();g.textContent=!op?"🔒 ゲームを1回遊ぶと解放":left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length||!op;$("gwrap").hidden=!op;$("coinv").hidden=!op;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
+const gachaOpen=()=>!!SV.sp.gu||(+SV.st.games||0)>=1;
 const tierOf=c=>{const m=/^icon_?([A-Za-z])$/i.exec(c.ID),i=m?m[1].toUpperCase().charCodeAt(0)-65:chars.indexOf(c);return i<=9?0:i<=12?1:2};
 const tierDone=n=>chars.filter(c=>tierOf(c)<=n).every(c=>owned(c.ID));
 const visible=c=>owned(c.ID)||c.ID===chars[0].ID||(tierOf(c)===0&&!!SV.sp.b)||(tierOf(c)===1&&!!SV.sp.k&&tierDone(0));
@@ -764,14 +768,15 @@ const burst=()=>{if(st>=1)return;st=1;stg.remove();spot.remove();fl.style.displa
 const end=()=>{if(st>=2)return;burst();st=2;fl.remove();box.hidden=false;const a=box.firstChild;if(a&&a.classList){a.classList.add("rev")}ready=true};
 T(burst,1700);T(end,2300);
 o.onclick=e=>{if(!ready){tms.forEach(clearTimeout);end();return}if(e.target===o||e.target.tagName==="BUTTON"){o.remove();if(cb)cb()}}}
-function msgModal(title,body,cb){modal((b,t)=>{const e=document.createElement("div");e.style.cssText="font-size:54px;margin-bottom:6px";e.textContent="❓❓❓";b.appendChild(e);b.style.borderColor="#ffb300";t.innerHTML='<div style="font-size:20px;font-weight:800">'+title+'</div><div style="font-size:13px;margin:8px 0 12px;max-width:320px">'+body+'</div><button class="main">OK</button>'},cb,500)}
+function msgModal(title,body,cb,icon){modal((b,t)=>{const e=document.createElement("div");e.style.cssText="font-size:54px;margin-bottom:6px";e.textContent=icon||"❓❓❓";b.appendChild(e);b.style.borderColor="#ffb300";t.innerHTML='<div style="font-size:20px;font-weight:800">'+title+'</div><div style="font-size:13px;margin:8px 0 12px;max-width:320px">'+body+'</div><button class="main">OK</button>'},cb,500)}
 function surprise(){SV.sp=SV.sp||{};
+if(gachaOpen()&&!SV.sp.gu){msgModal("🎰 ガチャが解放された！","初めてのゲーム、おつかれさま！<br>ゲームの報酬のコインで、ガチャを引いてキャラを開放できます。",()=>{SV.sp.gu=1;persist();renderHome();surprise()},"🎰");return}
 if(!SV.sp.b&&SV.owned.length>0&&chars.some(c=>tierOf(c)===0&&c.ID!==chars[0].ID)){msgModal("🔓 追加キャラたちが解放された！","ほかのキャラクターたちの姿が、シルエットで現れます。<br>ガチャで引いて、正体を確かめよう！",()=>{SV.sp.b=1;persist();renderHome();surprise()});return}
 if(tierDone(0)&&!SV.sp.k&&chars.some(c=>tierOf(c)===1)){msgModal("✨ ガチャに新キャラが追加！","最初のキャラをコンプリートしました。<br>ガチャに新しいキャラクターが加わります。誰が出るかは引いてのお楽しみ！",()=>{SV.sp.k=1;persist();renderHome();surprise()});return}
 const n=chars.find(c=>tierOf(c)===2);
 if(n&&tierDone(1)&&!owned(n.ID)){SV.owned.push(n.ID);SV.sp.n=1;viewId=n.ID;persist();renderHome();revealChar(n,"🎁 全キャラ制覇のご褒美！　特別なキャラが開放されました",surprise,true);return}
 checkAch()}
-function gacha(){const left=chars.filter(inPool);if(!left.length)return;if(SV.coins<GACHA_COST){shakeEl($("gbtn"));shakeEl($("coinv"));toast("🪙 コインが足りません（"+SV.coins+" / "+GACHA_COST+"）");return}
+function gacha(){const left=chars.filter(inPool);if(!left.length||!gachaOpen())return;if(SV.coins<GACHA_COST){shakeEl($("gbtn"));shakeEl($("coinv"));toast("🪙 コインが足りません（"+SV.coins+" / "+GACHA_COST+"）");return}
 const c=left[Math.floor(Math.random()*left.length)];SV.coins-=GACHA_COST;SV.owned.push(c.ID);SV.sel=c.ID;viewId=c.ID;SV.st.gachas=(+SV.st.gachas||0)+1;persist();renderHome();
 revealChar(c,"🎉 新しいキャラを開放！",surprise)}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
@@ -785,7 +790,7 @@ const S=SV.st,add=(k,v)=>S[k]=(+S[k]||0)+v,mxk=(k,v)=>S[k]=Math.max(+S[k]||0,v);
 if(R.length){add("games",1);if(mine>0&&mine===top)add("wins",1);add("cards",n);mxk("bestCards",n);if(miss===0&&n>=3)add("perfect",1);mxk("maxMiss",miss);add("kira",mr.filter(x=>(room.kira||[]).includes(x.card)).length);mxk("maxCombo",mx);
 add("skills",Object.values(me.us||{}).filter(Boolean).length);add("bonuses",bonusResult().notes.filter(x=>x.who.includes(uid)).length)}}catch(e){}
 lastAch=checkAch();persist();renderHome()}
-const coinLine=()=>`<p>🪙 獲得コイン：+${lastGain}（所持 ${SV.coins}）</p>`+(lastAch.length?`<p>🏆 実績解除：${lastAch.map(a=>esc(a[2]+a[3])).join("、")}</p>`:"");
+const coinLine=()=>(SV.sp.gu?`<p>🪙 獲得コイン：+${lastGain}（所持 ${SV.coins}）</p>`:"")+(lastAch.length?`<p>🏆 実績解除：${lastAch.map(a=>esc(a[2]+a[3])).join("、")}</p>`:"");
 // ---- スタンプ ----
 let lastStamp=0;const seen={};
 document.querySelectorAll("#stamps .zb").forEach(b=>b.onclick=()=>{if(!code)return;const t=Date.now();if(t-lastStamp<500)return;lastStamp=t;
@@ -817,7 +822,7 @@ const maxSk=Math.max(0,...Object.values(sk).map(q=>q.pt)),skKing=Object.entries(
 const aw=`<div class="rawd" style="--n:${N}">`+bh+coinLine()+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/1000).toFixed(2)+"秒・"+esc(songOf(fast.id).title)+"）":"なし"}</p>`+
 `<p>🙈 お手つき王：${kings?kings+"（"+maxMiss+"回）":"なし"}</p>`+`<p>🌟 スキル王：${skKing?skKing+"（スキルで+"+maxSk+"点）":"なし"}</p></div>`;
 const rb=$("rbox");rb.className=anim?"":"noanim";
-rb.innerHTML=`<h2 style="margin:0 0 8px">🏁 結果発表</h2><table style="width:100%;border-collapse:collapse;font-size:16px"><tbody>${rows}</tbody></table>`+aw+
+rb.innerHTML=`<h2 style="margin:0 0 8px">🏁 リザルト</h2><table style="width:100%;border-collapse:collapse;font-size:16px"><tbody>${rows}</tbody></table>`+aw+
 `<div class="center rawd" style="--n:${N}"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
 rb.querySelectorAll(".rav").forEach(e=>{const p=P[e.dataset.id];if(p)e.appendChild(avatar(charOf(p.ch),false,true))});
 if(anim)setTimeout(sting,(N-1)*600+250);
