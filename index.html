@@ -43,8 +43,13 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 #grid.blur{filter:blur(10px)}
 #cur{position:absolute;inset:0;pointer-events:none}
 #bn{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:19;animation:bnf 12s forwards}
-#bnbox{background:var(--card);color:var(--fg);border:3px solid var(--acc);border-radius:16px;padding:24px 33px;max-width:min(94vw,690px);box-shadow:0 8px 30px rgba(0,0,0,.4);font-size:22px;line-height:1.6}
-#bnbox h2{font-size:30px}
+#bnbox{background:var(--card);color:var(--fg);border:4px solid var(--acc);border-radius:20px;padding:34px 44px;width:min(94vw,860px);box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.5);font-size:24px;line-height:1.5}
+#bnbox h2{font-size:38px;margin:0 0 18px!important;text-align:center}
+#bnbox .bni{background:rgba(232,116,40,.1);border-left:8px solid var(--acc);border-radius:12px;padding:12px 18px;margin-bottom:14px}
+#bnbox .bnn{font-size:30px;font-weight:900}#bnbox .bnp{float:right;background:var(--acc);color:#fff;border-radius:999px;padding:2px 16px;font-size:26px;font-weight:900}
+#bnbox .bnd{font-size:22px;color:var(--mut);margin-top:4px;clear:both}
+#bnbox .bnk{text-align:center;font-size:24px;font-weight:700;margin-top:6px;color:#e6a100}
+@media(max-width:700px){#bnbox{padding:20px 18px;font-size:18px}#bnbox h2{font-size:26px}#bnbox .bnn{font-size:22px}#bnbox .bnp{font-size:18px}#bnbox .bnd{font-size:16px}#bnbox .bnk{font-size:18px}}
 @keyframes bnf{0%{opacity:0;transform:scale(.9)}8%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
 .mc{position:absolute;transform:scale(var(--inv,1));transform-origin:0 0;pointer-events:none;opacity:.45;transition:left .1s linear,top .1s linear;z-index:3}
 .mc i{display:block;width:14px;height:14px;background:var(--c);clip-path:polygon(0 0,100% 45%,45% 100%)}
@@ -226,7 +231,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="3.36 (2026-12-04)";
+const VERSION="3.37 (2026-12-04)";
 const MAX_PLAYERS=6;
 const BOARD_SIZE=96,BW=2716;
 
@@ -289,7 +294,7 @@ const cr=ref(db,`cursors/${code}/${uid}`);onDisconnect(cr).remove();
 onValue(ref(db,"cursors/"+code),s=>{lastC=s.val()||{};drawCursors()});
 onValue(ref(db,".info/connected"),s=>{if(s.val()&&code&&uid){const o=ref(db,`rooms/${code}/players/${uid}/off`);onDisconnect(o).set(true);set(o,false).catch(()=>{})}});
 onDisconnect(ref(db,`stamps/${code}/${uid}`)).remove();onValue(ref(db,"stamps/"+code),s=>stamps(s.val()||{}))}
-$("start").onclick=()=>{const pl=Object.values(room.players||{}).filter(p=>!p.off);if(!pl.every(p=>p.rd))return;update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+15000})};
+$("start").onclick=()=>{const pl=Object.values(room.players||{}).filter(p=>!p.off);if(!pl.every(p=>p.rd))return;update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+20000})};
 
 let lastHost=null,hostTry=0;
 function hostCheck(){const P=room.players||{},h=room.host;
@@ -306,7 +311,7 @@ if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();dimSet=null;Obje
 const kz=(room.kira||[]).includes(room.quiz[r])?" ✨キラ札！+2点":"";const ow=(SIM.rounds[r]&&SIM.rounds[r].owner)||w.uid;$("st").textContent=(ow===uid?"✅ あなたが取った！":"💨 "+(room.players[ow]?.name||"誰か")+" が取った")+kz;
 }
 if(room.state==="playing"&&w){updReview(r);checkClose(r,w);roundSkillFx(r);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).filter(p=>!p.off).every(p=>p.ok===r)){advancedRound=r;advance()}}
-if(room.state==="lobby")$("st").textContent="参加者を待っています。合言葉を友達に伝えてください（出題数: "+room.quiz.length+"）✨光る札(キラ札)は2点　スタート後に盤面を15秒間見られます";
+if(room.state==="lobby")$("st").textContent="参加者を待っています。合言葉を友達に伝えてください（出題数: "+room.quiz.length+"）✨光る札(キラ札)は2点　スタート後に盤面を20秒間見られます";
 if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;awardCoins();showResults()}}}
 function advance(){const r=room.round+1;update(ref(db,"rooms/"+code),r>=room.quiz.length?{state:"ended"}:{round:r,startAt:now()+3000})}
 
@@ -501,7 +506,7 @@ return {pts,notes}}
 // ---- 15秒の盤面確認 ----
 let previewShown=false;
 function announceBonus(){const B=room.bonus||[];
-$("bnbox").innerHTML="<h2 style='margin:0 0 8px'>🎁 今回のボーナス</h2>"+B.map(b=>`<div>・${esc(bonusText(b))}</div>`).join("")+"<div style='margin-top:6px'>✨ 光る札（キラ札）は取ると2点</div>";
+$("bnbox").innerHTML="<h2>🎁 今回のボーナス</h2>"+B.map(b=>{const i=bonusInfo(b);return`<div class="bni"><span class="bnp">+${b.p}点</span><span class="bnn">${esc(i.name)}</span><div class="bnd">${esc(i.desc)}</div></div>`}).join("")+"<div class='bnk'>✨ 光る札（キラ札）は取ると2点</div>";
 const el=$("bn");el.hidden=false;el.style.animation="none";void el.offsetWidth;el.style.animation="";setTimeout(()=>{el.hidden=true},12200)}
 function previewTimers(){const tick=setInterval(()=>{if(!room||room.state!=="preview"){clearInterval(tick);return}
 $("st").textContent="🔍 盤面を覚えよう！ 残り "+Math.max(0,Math.ceil((room.startAt-now())/1000))+" 秒"},250);
