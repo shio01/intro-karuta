@@ -56,12 +56,12 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .mc.zz{opacity:.8}.mc.zz i{filter:grayscale(.8) brightness(.9)}.mc.zz::after{content:"Zzz";position:absolute;left:12px;top:-20px;font-size:16px;font-weight:900;color:#5b6bd6;text-shadow:0 0 3px #fff;animation:zzf 1.3s ease-in-out infinite}
 @keyframes zzf{0%{transform:translate(0,6px) scale(.7);opacity:0}30%{opacity:1}100%{transform:translate(10px,-12px) scale(1.15);opacity:0}}
 body.zzc,body.zzc *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40'%3E%3Ctext x='2' y='30' font-size='26' font-weight='900' font-family='sans-serif' fill='%235b6bd6' stroke='white' stroke-width='4' paint-order='stroke'%3EZzz%3C/text%3E%3C/svg%3E") 6 20, wait !important}
-body.signimg .card.mk::before{content:"";width:30px;height:30px;font-size:0;background:var(--signimg) center/contain no-repeat;filter:brightness(0)}
+body.signimg .card.mk::before{content:"";width:120px;height:120px;top:50%;left:50%;transform:translate(-50%,-50%);font-size:0;background:var(--signimg) center/contain no-repeat;filter:brightness(0);opacity:.92;pointer-events:none;z-index:4}
 .mc b{position:absolute;left:14px;top:12px;font-size:11px;white-space:nowrap;color:var(--c)}
 .center{text-align:center;margin:14px 0}
 #bonus{font-size:13px;color:var(--mut);margin:2px 0 6px}
 .card.dim{opacity:.18;filter:grayscale(1)}
-.card.mk{outline:3px dashed var(--acc)}
+.card.mk{outline:3px solid var(--acc);box-shadow:0 0 14px 4px var(--acc);z-index:3;animation:mkp 1.5s ease-in-out infinite}@keyframes mkp{50%{transform:scale(1.07);box-shadow:0 0 20px 7px var(--acc)}}
 .card.mk::before{content:"📌";position:absolute;top:2px;left:4px;font-size:22px;z-index:2}
 .toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 18px;border-radius:99px;z-index:28;pointer-events:none;font-weight:700;animation:ttf 2.6s forwards;max-width:92vw;text-align:center}
 @keyframes ttf{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
@@ -448,7 +448,7 @@ function cue(){if(cueAudio===null){cueAudio=new Audio(encodeURI(CUE_FILE));cueAu
 try{cueAudio.pause();cueAudio.currentTime=0;cueAudio.volume=vol;cueAudio.play().catch(()=>cueSynth())}catch(e){cueSynth()}}
 function cueSynth(){if(!ctx||!master)return;const t0=ctx.currentTime;[[0,.14,196],[.2,.14,196],[.4,.8,98]].forEach(([a,d,f])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="sawtooth";o.frequency.value=f;
 g.gain.setValueAtTime(.0001,t0+a);g.gain.exponentialRampToValueAtTime(.35,t0+a+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+a+d);o.connect(g).connect(master);o.start(t0+a);o.stop(t0+a+d+.05)})}
-function playReview(c){stop();audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.volume=vol}begin(c)}
+function playReview(c){stop();audio=src(c)?new Audio(src(c)):null;if(audio){audio.loop=true;audio.volume=vol}seq.push(setTimeout(()=>begin(c),500))}
 function showReview(c,w,r){const k=(room.kira||[]).includes(room.quiz[r]),who=w.uid===uid?"あなた":(room.players[w.uid]?.name||"誰か"),keys=Object.keys(c).filter(x=>!COMMON.includes(x)&&x!=="unit"&&c[x]);
 $("vbox").innerHTML=`<div style="text-align:center">`+
 (c.image?`<img src="${esc(c.image)}" alt="" style="width:min(70vw,340px);aspect-ratio:1/1;object-fit:contain;border-radius:12px;background:rgba(128,128,128,.12)">`:`<div style="font-size:80px">🎵</div>`)+
