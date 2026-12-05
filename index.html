@@ -554,13 +554,13 @@ ironheart:{t:"passive",n:"不屈",d:"お手付きのペナルティが2秒にな
 daiPunch:{t:"active",n:"台パン",d:"全ての札をシャッフルして並べ直す。強制的に次の出題に移る。"},
 bonus:{t:"passive",n:"ボーナス+",d:"ボーナスで得る得点+2"},
 chance:{t:"auto",n:"チャンス",d:"次の出題で得点+1"},
-shuchu:{t:"auto",n:"集中",d:"（パッシブ）2秒以内に札を取得すると得点+1。この効果が発動するたびに猶予時間が0.5秒短くなる。（自動発動）猶予時間が1秒延長される。"},
+shuchu:{t:"auto",n:"集中",d:"2秒以内に札を取得すると得点+1。この効果が発動するたびに猶予時間が0.5秒短くなる。猶予時間が1秒延長される。"},
 gyakuten:{t:"passive",n:"追い上げ",d:"1位との得点差が3点以上なら得点+1、5点以上なら得点+2。"},
 sign:{t:"auto",gm:4,n:"サイン",d:"ゲージがたまると、ランダムな札にサインが付く。その札を取るとこのプレイヤーだけ得点+1。サイン付きの札は場に最大4枚まで。"},
 hear:{t:"auto",hi:1,n:"聴く",d:"以降2回まで、曲が止まらずに聞こえる。スキルゲージがかなり溜まった状態でゲームを開始する。"},
 look:{t:"active",n:"見て",d:"他プレイヤーの視界が狭くなる。この状態は札を押すことで解除できる。"},
 giriWin:{t:"auto",hi:1,gm:2,n:"競り勝つ",d:"0.4秒以内差で札を取り負けた場合、札を取得する。スキルゲージがかなり溜まった状態でゲームを開始する。"},
-sleep:{t:"active",n:"のんびり",d:"ほかの全員が3秒間、札を押せなくなる。（パッシブ）美鈴はお手付き中視界がなくなる。"},
+sleep:{t:"active",n:"のんびり",d:"ほかの全員が3秒間、札を押せなくなる。美鈴はお手付き中視界がなくなる。"},
 narrow:{t:"active",hi:1,n:"観察眼",d:"正解を含む8枚を見極める。スキルゲージがかなり溜まった状態でゲームを開始する。"},
 stop:{t:"passive",n:"ストッパー",d:"他プレイヤーが2連続以上札を取得しているとき、自分が札を取得すると得点+1。この効果を使用するたび必要連続取得数+1"},
 none:{t:"passive",n:"なし",d:"タイムアタック用"},
@@ -826,9 +826,9 @@ function gacha(){const left=chars.filter(inPool);if(!left.length||!gachaOpen())r
 const c=left[Math.floor(Math.random()*left.length)];SV.coins-=GACHA_COST;SV.owned.push(c.ID);SV.sel=c.ID;viewId=c.ID;SV.st.gachas=(+SV.st.gachas||0)+1;persist();renderHome();
 revealChar(c,"🎉 新しいキャラを開放！",surprise)}
 const TAGS={passive:["パッシブ","#1e88e5"],active:["アクティブ","#e5522b"],auto:["自動発動","#a45bd6"]};
-const descHtml=(c,t)=>{t=String(t||"");if(c.ability==="sleep"&&!t.includes("（パッシブ）"))t=t.replace("美鈴はお手付き中","（パッシブ）美鈴はお手付き中");
+const descHtml=(c,t)=>{t=String(t||"");
 return esc(t).replace(/（(パッシブ|アクティブ|自動発動)）/g,(m,k)=>{const x=Object.values(TAGS).find(y=>y[0]===k);return`<span class="tg" style="color:${x[1]}">${m}</span>`})};
-const tagHtml=c=>{if(/^（(パッシブ|アクティブ|自動発動)）/.test(abD(c)))return"";const t=TAGS[ABIL[c.ability].t];return`<span class="tg" style="color:${t[1]}">（${t[0]}）</span>`};
+const tagHtml=c=>{return"";const t=TAGS[ABIL[c.ability].t];return`<span class="tg" style="color:${t[1]}">（${t[0]}）</span>`};
 function awardCoins(){if(coinGiven===code)return;coinGiven=code;const pt={...SIM.tot};Object.entries(bonusResult().pts).forEach(([id,p])=>pt[id]=(pt[id]||0)+p);
 const mine=pt[uid]||0,top=Math.max(0,...Object.values(pt));lastGain=COIN_REWARD;SV.coins+=lastGain;
 try{const me=(room.players||{})[uid]||{},R=SIM.rounds,mr=R.filter(x=>x.winners.includes(uid)),n=mr.length,miss=me.miss||0;let cur=0,mx=0;R.forEach(x=>{cur=x.winners.includes(uid)?cur+1:0;mx=Math.max(mx,cur)});
