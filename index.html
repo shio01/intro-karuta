@@ -722,14 +722,12 @@ const markReady=()=>loadAssets().then(()=>{try{set(ref(db,`rooms/${code}/players
 function playVoice(c){if(voiceCache[c.ID]){try{if(voiceA&&voiceA!==voiceCache[c.ID])voiceA.pause();const a=voiceCache[c.ID];voiceA=a;a.currentTime=0;a.volume=vol;a.play().catch(()=>{});return}catch(e){}}
 try{if(voiceA)voiceA.pause()}catch(e){}const u=voiceUrls(c);let i=0;const a=new Audio();voiceA=a;a.volume=vol;
 a.onerror=()=>{if(++i<u.length){a.src=u[i];a.play().catch(()=>{})}};a.src=u[0];a.play().catch(()=>{})}
-const CHAR_SCALE=Object.assign({icon_I:1.35,icon_L:1.35,icon_N:1.35,icon_O:1.35},CFG.CHAR_SCALE||{});
-const scaleOf=c=>+CHAR_SCALE[c&&c.ID]||1;
 const cutinSrc=c=>c.cutin_image||"images/cutin/"+c.ID+".png";
 const ciCache={};
 function preCutin(c){if(ciCache[c.ID])return;const im=new Image();im.decoding="async";im.src=cutinSrc(c);ciCache[c.ID]=im;if(im.decode)im.decode().catch(()=>{})}
 function skillCutIn(...a){const im=ciCache[a[0].ID];
 if(im&&!im.complete){Promise.race([new Promise(r=>{im.addEventListener("load",r);im.addEventListener("error",r)}),new Promise(r=>setTimeout(r,800))]).then(()=>skillCutIn2(...a))}else skillCutIn2(...a)}
-function skillCutIn2(c,name,title,sub,col,dur){dur=dur||2000;playVoice(c);const el=$("skin"),pic=$("skpic");el.style.setProperty("--sc",col);pic.hidden=true;pic.onload=()=>{pic.hidden=false};pic.onerror=()=>{pic.hidden=true};pic.src=cutinSrc(c);pic.style.transform=scaleOf(c)===1?"":"scale("+scaleOf(c)+")";pic.style.transformOrigin="center bottom";if(pic.complete&&pic.naturalWidth)pic.hidden=false;
+function skillCutIn2(c,name,title,sub,col,dur){dur=dur||2000;playVoice(c);const el=$("skin"),pic=$("skpic");el.style.setProperty("--sc",col);pic.hidden=true;pic.onload=()=>{pic.hidden=false};pic.onerror=()=>{pic.hidden=true};pic.src=cutinSrc(c);if(pic.complete&&pic.naturalWidth)pic.hidden=false;
 $("sk0").textContent=name;$("sk1").textContent=title;$("sk2").textContent=sub||"";el.hidden=false;const band=el.firstElementChild;band.style.animation="none";void band.offsetWidth;band.style.animation="";band.style.animationDuration=(dur-100)/1000+"s";
 clearTimeout(skT);skT=setTimeout(()=>{el.hidden=true},dur);sting()}
 let skFree=0,ciBusy=0,resSk=false;const skDone=new Set();
@@ -798,7 +796,7 @@ if(has&&c.ID===cur){const m=document.createElement("small");m.textContent="✅ �
 b.onclick=()=>{viewId=c.ID;if(has){SV.sel=c.ID;persist()}renderHome()};l.appendChild(b)});
 const ch=charOf(viewId),has=owned(ch.ID),a=ABIL[ch.ability],bg=$("cbg");
 if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hidden=false};bg.onerror=()=>{bg.hidden=true};bg.src=cutinSrc(ch)}
-bg.style.filter=has?"":"brightness(0)";bg.style.transform=scaleOf(ch)===1?"":"scale("+scaleOf(ch)+")";bg.style.transformOrigin="right bottom";
+bg.style.filter=has?"":"brightness(0)";
 const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要ゲージ量："+gMaxOf(ch);
 $("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,tierOf(ch)>=3?"【開放条件】タイムアタック（20問）を完走する":(ch.ability_desc_shop||"（未開放）")))+'</div>';
 const left=chars.filter(inPool),g=$("gbtn"),op=gachaOpen();g.textContent=!op?"🔒 ゲームを1回遊ぶと解放":left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length||!op;$("gwrap").hidden=!op;$("coinv").hidden=!op;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
