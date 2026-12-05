@@ -198,6 +198,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
  <div class="row"><button class="main" id="create" style="flex:1">部屋を作る</button></div>
  <div class="row"><input id="code" placeholder="4桁の合言葉" inputmode="numeric" maxlength="4"><button class="main" id="join">参加</button></div>
  <div class="row"><button class="main" id="tabtn" style="flex:1">⏱ タイムアタック（20問）</button><button class="main" id="rkbtn">🏅 ランキング</button></div>
+ <div class="row"><button class="zb" id="updbtn">📢 アップデート内容</button></div>
  <div class="ver" id="ver"></div>
  <div id="hchars"><img class="cbg" id="cbg" alt=""><div class="cin"><div class="ctitle">キャラ選択</div><div id="gwrap"><button class="main" id="gbtn"></button></div><div class="row" id="hlist"></div><div id="cdesc"></div></div></div>
 </section>
@@ -553,7 +554,7 @@ ironheart:{t:"passive",n:"不屈",d:"お手付きのペナルティが2秒にな
 daiPunch:{t:"active",n:"台パン",d:"全ての札をシャッフルして並べ直す。強制的に次の出題に移る。"},
 bonus:{t:"passive",n:"ボーナス+",d:"ボーナスで得る得点+2"},
 chance:{t:"auto",n:"チャンス",d:"次の出題で得点+1"},
-shuchu:{t:"auto",n:"集中",d:"2秒以内に札を取得すると得点+1。この効果が発動するたびに猶予時間が0.5秒短くなる。（自動発動）猶予時間が1秒延長される。"},
+shuchu:{t:"auto",n:"集中",d:"（パッシブ）2秒以内に札を取得すると得点+1。この効果が発動するたびに猶予時間が0.5秒短くなる。（自動発動）猶予時間が1秒延長される。"},
 gyakuten:{t:"passive",n:"追い上げ",d:"1位との得点差が3点以上なら得点+1、5点以上なら得点+2。"},
 sign:{t:"auto",gm:4,n:"サイン",d:"ゲージがたまると、ランダムな札にサインが付く。その札を取るとこのプレイヤーだけ得点+1。サイン付きの札は場に最大4枚まで。"},
 hear:{t:"auto",hi:1,n:"聴く",d:"以降2回まで、曲が止まらずに聞こえる。スキルゲージがかなり溜まった状態でゲームを開始する。"},
@@ -849,6 +850,14 @@ const a=document.createElement("span");a.textContent=e;const b=document.createEl
 let myMiss=0,resultShown=false;
 $("resbtn").onclick=()=>room.ta?showTA():showResults();
 let resAnimUsed=false;
+const UPDATES=[["🆕 新モード",["⏱ タイムアタック（20問・ひとり用）：反応タイムの合計＋お手つき1回5秒で競う","🏅 ウィークリーランキング：毎週月曜0:00（日本時間）リセット。学マス／シャニマス別、上位10位を表示"]],
+["⚡ スキルの変更",["香名江（変身）：ゲージMAXで他プレイヤーのスキルをランダムでコピーする自動発動に変更。ボタンで使うスキルは「次の1回だけ」使える状態で持つ。ゲージ最大4","リーリヤ（サイン）：自動発動に変更。ランダムな札にサインが付き、取るとリーリヤだけ+1点。サイン付きは場に最大4枚まで。ゲージ最大4","佑芽（競り勝つ）：判定を0.4秒以内に変更（僅差のカットインも0.4秒以内）。ゲージ最大2・開始時のゲージも2","清夏（集中）：説明文を更新"]],
+["🎮 操作・画面",["1〜4キーで絵文字（👏😭🎉👎）を送れるように","スタートボタンを画面上部へ移動","曲が止まってから次の曲が始まるまでを0.2秒延長","画面ロック：札エリアのスクロール／ズームを🔓ボタンまたはLキーで固定"]]];
+function showUpdates(){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(92vw,520px);max-height:86vh;overflow:auto;text-align:left";
+b.innerHTML='<h3 style="margin:0 0 8px">📢 アップデート内容</h3>'+UPDATES.map(([h,l])=>'<div style="font-weight:800;margin:10px 0 4px">'+h+'</div><ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.6">'+l.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>").join("")+'<div class="center" style="margin-top:12px"><button class="main" id="updx">閉じる</button></div>';
+o.appendChild(b);document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==="updx")o.remove()}}
+$("updbtn").onclick=showUpdates;
 const jst=()=>new Date(now()+9*3600*1000);
 function weekKey(){const t=jst(),d=(t.getUTCDay()+6)%7,m=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()-d));return m.getUTCFullYear()+String(m.getUTCMonth()+1).padStart(2,"0")+String(m.getUTCDate()).padStart(2,"0")}
 const fmtT=ms=>(ms/1000).toFixed(2)+"秒";
