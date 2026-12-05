@@ -798,7 +798,7 @@ const ch=charOf(viewId),has=owned(ch.ID),a=ABIL[ch.ability],bg=$("cbg");
 if(bg.dataset.k!==ch.ID){bg.dataset.k=ch.ID;bg.hidden=true;bg.onload=()=>{bg.hidden=false};bg.onerror=()=>{bg.hidden=true};bg.src=cutinSrc(ch)}
 bg.style.filter=has?"":"brightness(0)";
 const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要ゲージ量："+gMaxOf(ch);
-$("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,ch.ability_desc_shop||(tierOf(ch)>=3?"【開放条件】タイムアタック（20問）を完走する":"（未開放）")))+'</div>';
+$("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,tierOf(ch)>=3?"【開放条件】タイムアタック（20問）を完走する":(ch.ability_desc_shop||"（未開放）")))+'</div>';
 const left=chars.filter(inPool),g=$("gbtn"),op=gachaOpen();g.textContent=!op?"🔒 ゲームを1回遊ぶと解放":left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length||!op;$("gwrap").hidden=!op;$("coinv").hidden=!op;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
 const gachaOpen=()=>!!SV.sp.gu||(+SV.st.games||0)>=1;
 const tierOf=c=>{const m=/^icon_?([A-Za-z])$/i.exec(c.ID),i=m?m[1].toUpperCase().charCodeAt(0)-65:chars.indexOf(c);return i<=9?0:i<=12?1:i===13?2:3};
