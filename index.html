@@ -130,7 +130,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
 @media(max-width:700px){.hud{flex-direction:column}#sb{width:100%}}
 #sb td.sc.bump{animation:bump .6s}
 @keyframes bump{30%{transform:scale(1.7);color:var(--acc)}}
-.av.sil{filter:brightness(0);opacity:.8}
+.av.sil{filter:brightness(0);opacity:.8;pointer-events:none;-webkit-user-drag:none;user-select:none}#cbg{-webkit-user-drag:none;user-select:none}
 #skin{position:fixed;left:0;right:0;top:34%;pointer-events:none;z-index:29}
 .sk-band{height:18vh;min-height:110px;display:flex;align-items:center;gap:3vw;padding:0 6vw;background:linear-gradient(90deg,rgba(0,0,0,.88),var(--sc,#e8742a) 130%);color:#fff;transform:skewY(-3deg);animation:skin 1.9s cubic-bezier(.2,.8,.2,1) forwards;box-shadow:0 0 30px rgba(0,0,0,.5)}
 .sk-band>*{transform:skewY(3deg)}
@@ -374,6 +374,9 @@ function hitTrap(c){const r=room.round,T=trapInfo();if(room.state!=="playing"||l
 if(T.mine.has(c.ID)){toast("😈 自分で出した罠です");return}
 tapSfx();const k=["dk","sk","pt"][Math.floor(Math.random()*3)];update(ref(db,`rooms/${code}/players/${uid}`),{[`hit/${hash(c.ID)}`]:{c:c.ID,r,k,t:now()}}).catch(()=>{});
 if(k==="dk"){setDark(true);toast("😈 罠だ！視界が狭くなった（札を押すと解除）")}else if(k==="sk")toast("😈 罠だ！以降2ターン、スキルが使えない");else toast("😈 罠だ！得点-1")}
+const trapFree=()=>{const q=new Set(room.quiz),T=trapInfo(),mk=markedSet();return room.deck.filter(id=>!q.has(id)&&!T.all.has(id)&&!mk.has(id))};
+const trickNeed=()=>4*Math.max(1,Object.values(room.players||{}).filter(p=>charOf(p.ch).ability==="trick").length);
+const trickLack=k=>k==="trick"&&trapFree().length<trickNeed();
 function cardClick(c,b){if(dark&&room.state==="playing"&&!roundDone(room.round)&&now()>=room.startAt&&!locked&&now()>=frozenUntil)setDark(false);if(trapInfo().all.has(c.ID)){hitTrap(c);return}tap(c,b)}
 
 let boardKey="",cardEl={},fitted=false;
@@ -643,20 +646,20 @@ const c=charOf(me.ch),a=ABIL[c.ability],n=gaugeNow(uid);
 const h='<div class="gn">'+esc(c.name)+"「"+esc(abN(c))+"」<small>"+esc(ex)+"</small></div>"+(a.t!=="passive"?'<div class="gr"><div class="gb">'+Array.from({length:m},(_,i)=>'<i class="'+(i<n?"on":"")+'"></i>').join("")+'</div><span class="gc">'+(full?"MAX!":n+"/"+m)+"</span></div>":"");
 if(gg.dataset.h!==h){gg.dataset.h=h;gg.innerHTML=h}gg.classList.toggle("full",full)}
 const hk=c.ability==="change"?heldNow(uid):null;if(a.t!=="active"&&!hk){b.hidden=true;return}
-b.hidden=false;const r=room.round,can=room.state==="playing"&&!roundDone(r)&&now()>=room.startAt&&(hk||n>=gMax(uid))&&!(me.us&&me.us[r])&&usedRound!==r&&!trapOff(me,r);
+b.hidden=false;const r=room.round,can=room.state==="playing"&&!roundDone(r)&&now()>=room.startAt&&(hk||n>=gMax(uid))&&!(me.us&&me.us[r])&&usedRound!==r&&!trapOff(me,r)&&!trickLack(hk||c.ability);
 b.textContent=(hk?ABIL[hk].n+"を使う（コピー・1回のみ／Space）":abN(c)+"を使う（Space）");b.disabled=!can}
 setInterval(abilityBtn,500);
 $("abtn").onclick=()=>useAbility();
 addEventListener("keydown",e=>{if(e.code!=="Space"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(e.repeat||!room||!$("bpick").hidden||$("abtn").hidden)return;if($("abtn").disabled){lackFx();return}useAbility()});
 addEventListener("keyup",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault()});
-function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;if(heldNow(uid))return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
+function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;if(trickLack(heldNow(uid)||charOf(me.ch).ability)){shakeEl($("abtn"));toast("😈 盤面の空きが足りません（"+trickNeed()+"枚以上の空きが必要）");return}if(heldNow(uid))return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
 function useAbility(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;const c=charOf(me.ch),k=c.ability,a=ABIL[k],r=room.round;
 const hk=k==="change"?heldNow(uid):null;
 if((a.t!=="active"&&!hk)||roundDone(r)||now()<room.startAt||(!hk&&gaugeNow(uid)<gMax(uid))||(me.us&&me.us[r])||usedRound===r||trapOff(me,r))return;
 if(hk){commitUse("change",r,hk);return}
 commitUse(k,r)}
 function commitUse(k,r,b){const e=k==="change"?b:k;let tz=null;
-if(e==="trick"){const q=new Set(room.quiz),T=trapInfo(),mk=markedSet();const l=shuffle(room.deck.filter(id=>!q.has(id)&&!T.all.has(id)&&!mk.has(id))).slice(0,4);if(!l.length){toast("罠にできる札がありません");return}tz=JSON.stringify(l)}
+if(e==="trick"){const fr=trapFree(),need=trickNeed();if(fr.length<need){toast("😈 盤面の空きが足りません（"+need+"枚以上の空きが必要）");return}tz=JSON.stringify(shuffle(fr).slice(0,4))}
 const upd={[`us/${r}`]:true},fx={k:e,r,t:now(),n:Math.random()};
 if(k==="change"){upd[`bo/${r}`]=b;fx.via=1}
 if(tz)upd[`tz/${r}`]=tz;
@@ -781,6 +784,8 @@ o.innerHTML='<div class="box"><h3>🏆 実績　'+done+" / "+L.length+'</h3><div
 o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON")o.remove()};document.body.appendChild(o)}
 const owned=id=>SV.owned.includes(id)||id===chars[0].ID;
 const mySel=()=>{const c=chars.find(x=>x.ID===SV.sel&&owned(x.ID));return c?c.ID:chars[0].ID};
+addEventListener("dragstart",e=>{if(e.target&&e.target.tagName==="IMG")e.preventDefault()});
+addEventListener("contextmenu",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&(t.classList.contains("sil")||t.id==="cbg"))e.preventDefault()});
 function avatar(c,sil,sm){const src=c.image||CHAR_DIR+c.ID+".png";const im=document.createElement("img");im.className="av"+(sil?" sil":"")+(sm?" sm":"");im.alt="";im.src=src;
 im.onerror=()=>{const d=document.createElement("div");d.className="av"+(sil?" sil":"")+(sm?" sm":"");d.textContent=ICON[c.ability]||"👤";im.replaceWith(d)};return im}
 let viewId=null;
@@ -796,9 +801,9 @@ const gt=a.t==="passive"?"必要ゲージ量：なし（パッシブ）":"必要
 $("cdesc").innerHTML='<div id="cname">'+esc(has?ch.name:"？？？")+'</div><div id="cskill">'+esc(abN(ch))+'</div><div id="cgauge">'+gt+'</div><div id="cdtxt">'+tagHtml(ch)+(has?descHtml(ch,abD(ch)):descHtml(ch,ch.ability_desc_shop||"（未開放）"))+'</div>';
 const left=chars.filter(inPool),g=$("gbtn"),op=gachaOpen();g.textContent=!op?"🔒 ゲームを1回遊ぶと解放":left.length?"🎰 ガチャを引く（🪙"+GACHA_COST+"）":"🎉 コンプリート！";g.disabled=!left.length||!op;$("gwrap").hidden=!op;$("coinv").hidden=!op;g.classList.toggle("poor",SV.coins<GACHA_COST);g.onclick=gacha}
 const gachaOpen=()=>!!SV.sp.gu||(+SV.st.games||0)>=1;
-const tierOf=c=>{const m=/^icon_?([A-Za-z])$/i.exec(c.ID),i=m?m[1].toUpperCase().charCodeAt(0)-65:chars.indexOf(c);return i<=9?0:i<=12?1:2};
+const tierOf=c=>{const m=/^icon_?([A-Za-z])$/i.exec(c.ID),i=m?m[1].toUpperCase().charCodeAt(0)-65:chars.indexOf(c);return i<=9?0:i<=12?1:i===13?2:3};
 const tierDone=n=>chars.filter(c=>tierOf(c)<=n).every(c=>owned(c.ID));
-const visible=c=>owned(c.ID)||c.ID===chars[0].ID||(tierOf(c)===0&&!!SV.sp.b)||(tierOf(c)===1&&!!SV.sp.k&&tierDone(0));
+const visible=c=>owned(c.ID)||c.ID===chars[0].ID||(tierOf(c)===0&&!!SV.sp.b)||(tierOf(c)===1&&!!SV.sp.k&&tierDone(0))||(tierOf(c)>=3&&!!SV.sp.b);
 const inPool=c=>!owned(c.ID)&&(tierOf(c)===0||(tierOf(c)===1&&tierDone(0)));
 function modal(fill,cb,delay){const o=document.createElement("div");o.id="gres";const b=document.createElement("div");b.className="gb";const t=document.createElement("div");fill(b,t);b.appendChild(t);o.appendChild(b);let ready=false;
 o.onclick=e=>{if(ready&&(e.target===o||e.target.tagName==="BUTTON")){o.remove();if(cb)cb()}};document.body.appendChild(o);
@@ -821,6 +826,8 @@ if(!SV.sp.b&&SV.owned.length>0&&chars.some(c=>tierOf(c)===0&&c.ID!==chars[0].ID)
 if(tierDone(0)&&!SV.sp.k&&chars.some(c=>tierOf(c)===1)){msgModal("✨ ガチャに新キャラが追加！","最初のキャラをコンプリートしました。<br>ガチャに新しいキャラクターが加わります。誰が出るかは引いてのお楽しみ！",()=>{SV.sp.k=1;persist();renderHome();surprise()});return}
 const n=chars.find(c=>tierOf(c)===2);
 if(n&&tierDone(1)&&!owned(n.ID)){SV.owned.push(n.ID);SV.sp.n=1;viewId=n.ID;persist();renderHome();revealChar(n,"🎁 全キャラ制覇のご褒美！　特別なキャラが開放されました",surprise,true);return}
+const tr=chars.find(c=>tierOf(c)===3);
+if(tr&&SV.sp.ta&&!owned(tr.ID)){SV.owned.push(tr.ID);viewId=tr.ID;persist();renderHome();revealChar(tr,"⏱ タイムアタック完走のご褒美！　新しいキャラが開放されました",surprise,true);return}
 checkAch()}
 function gacha(){const left=chars.filter(inPool);if(!left.length||!gachaOpen())return;if(SV.coins<GACHA_COST){shakeEl($("gbtn"));shakeEl($("coinv"));toast("🪙 コインが足りません（"+SV.coins+" / "+GACHA_COST+"）");return}
 const c=left[Math.floor(Math.random()*left.length)];SV.coins-=GACHA_COST;SV.owned.push(c.ID);SV.sel=c.ID;viewId=c.ID;SV.st.gachas=(+SV.st.gachas||0)+1;persist();renderHome();
@@ -881,6 +888,7 @@ rb.innerHTML=`<h2 style="margin:0 0 8px">⏱ タイムアタック結果</h2><di
 <div id="tarank" style="margin-top:10px">ランキングに登録中…</div>
 <div class="center" style="margin-top:12px"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;sting();confetti(60,true);
+if(!SV.sp.ta){SV.sp=SV.sp||{};SV.sp.ta=1;persist();const nc=chars.find(c=>tierOf(c)===3);if(nc&&!owned(nc.ID))toast("🎁 トップ画面に戻ると新キャラが開放されます")}
 (async()=>{try{const better=await rankSubmit(m,total,miss),l=await rankFetch(m),i=l.findIndex(x=>x.id===uid);
 $("tarank").innerHTML=(better?"🎉 今週の自己ベスト更新！":"今週の自己ベストは更新されませんでした")+(i>=0?"（"+(i+1)+"位）":"")+'<div style="margin-top:6px;text-align:left">'+rankHtml(l,uid)+"</div>"}catch(e){$("tarank").textContent="ランキングに接続できませんでした（Firebaseのルールに ranking の追加が必要です）"}})()}
 function showResults(){const kira=room.kira||[],P=room.players||{},st={};
