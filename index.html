@@ -61,7 +61,9 @@ body.signimg .card.mk::before{content:"";width:120px;height:120px;top:50%;left:5
 .center{text-align:center;margin:14px 0}
 #bonus{font-size:13px;color:var(--mut);margin:2px 0 6px}
 .card.dim{opacity:.18;filter:grayscale(1)}
-.card.tm::after{content:"😈";position:absolute;top:2px;right:4px;font-size:22px;z-index:2}.card.tg{opacity:.15;pointer-events:none;filter:grayscale(1)}
+.card.tm{outline:5px solid #b000ff;outline-offset:2px;box-shadow:0 0 22px 8px rgba(176,0,255,.75);z-index:3;animation:tmp 1.1s ease-in-out infinite}@keyframes tmp{50%{box-shadow:0 0 34px 14px rgba(255,0,120,.85);transform:scale(1.06)}}
+.card.tm::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(120,0,200,.38);z-index:1;pointer-events:none}
+.card.tm::after{content:"😈";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:64px;z-index:2;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7));pointer-events:none}.card.tg{opacity:.15;pointer-events:none;filter:grayscale(1)}
 .card.mk{outline:3px solid var(--acc);box-shadow:0 0 14px 4px var(--acc);z-index:3;animation:mkp 1.5s ease-in-out infinite}@keyframes mkp{50%{transform:scale(1.07);box-shadow:0 0 20px 7px var(--acc)}}
 .card.mk::before{content:"📌";position:absolute;top:2px;left:4px;font-size:22px;z-index:2}
 .toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:10px 18px;border-radius:99px;z-index:28;pointer-events:none;font-weight:700;animation:ttf 2.6s forwards;max-width:92vw;text-align:center}
@@ -374,7 +376,7 @@ function hitTrap(c){const r=room.round,T=trapInfo();if(room.state!=="playing"||l
 if(T.mine.has(c.ID)){toast("😈 自分で出した罠です");return}
 tapSfx();const k=["dk","sk","pt"][Math.floor(Math.random()*3)];update(ref(db,`rooms/${code}/players/${uid}`),{[`hit/${hash(c.ID)}`]:{c:c.ID,r,k,t:now()}}).catch(()=>{});
 if(k==="dk"){setDark(true);toast("😈 罠だ！視界が狭くなった（札を押すと解除）")}else if(k==="sk")toast("😈 罠だ！以降2ターン、スキルが使えない");else toast("😈 罠だ！得点-1")}
-const trapFree=()=>{const q=new Set(room.quiz),T=trapInfo(),mk=markedSet();return room.deck.filter(id=>!q.has(id)&&!T.all.has(id)&&!mk.has(id))};
+const trapFree=()=>{const dk=new Set(room.deck),T=trapInfo();return songs.map(x=>x.ID).filter(id=>!dk.has(id)&&!T.all.has(id))};
 const trickNeed=()=>4*Math.max(1,Object.values(room.players||{}).filter(p=>charOf(p.ch).ability==="trick").length);
 const trickLack=k=>k==="trick"&&trapFree().length<trickNeed();
 function cardClick(c,b){if(dark&&room.state==="playing"&&!roundDone(room.round)&&now()>=room.startAt&&!locked&&now()>=frozenUntil)setDark(false);if(trapInfo().all.has(c.ID)){hitTrap(c);return}tap(c,b)}
@@ -393,8 +395,9 @@ function dpRelease(k){if(!dpHold.has(k))return;dpHold.delete(k);render();const[c
 Object.values(cardEl).forEach(b=>{if(!alive(b))return;const r=b.getBoundingClientRect(),dx=(cx-(r.left+r.width/2))/S,dy=(cy-(r.top+r.height/2))/S;
 b.animate([{transform:`translate(${dx}px,${dy}px) scale(.35) rotate(${Math.round(Math.random()*180-90)}deg)`},{transform:"none"}],{duration:DP_DEAL-300,delay:Math.random()*300,easing:"cubic-bezier(.2,.9,.3,1.1)",fill:"backwards"})})}
 function layout(){const evs=[];Object.entries(room.players||{}).forEach(([id,p])=>{if(p.dp)Object.entries(p.dp).forEach(([r,seed])=>{if(seed&&!dpHold.has(id+":"+r))evs.push({r:+r,id,seed:+seed})})});
-evs.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0));const o=[...room.deck];
-evs.forEach(e=>{const rnd=rng(e.seed);rnd();rnd();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[o[i],o[j]]=[o[j],o[i]]}});return o}
+evs.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0));const o=[...room.deck],ex=trapList();let xi=0;const addEx=m=>{while(xi<ex.length&&ex[xi].r<=m){const rd=rng(hash(ex[xi].c));rd();if(!o.includes(ex[xi].c))o.splice(Math.floor(rd()*(o.length+1)),0,ex[xi].c);xi++}};
+evs.forEach(e=>{addEx(e.r);const rnd=rng(e.seed);rnd();rnd();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[o[i],o[j]]=[o[j],o[i]]}});addEx(1e9);return o}
+function trapList(){const l=[];Object.entries(room.players||{}).forEach(([id,p])=>{if(p.tz)Object.entries(p.tz).forEach(([r,sv])=>{try{JSON.parse(sv).forEach(c=>l.push({r:+r,id,c}))}catch(e){}})});l.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0)||(a.c<b.c?-1:1));return l}
 function markedSet(){return new Set((SIM.marks||[]).map(m=>m.cid))}
 function buildBoard(){const order=layout(),key=order.join(",")+"|"+(room.kira||[]).join(",");if(key===boardKey)return;boardKey=key;cardEl={};const g=$("grid");g.innerHTML="";
 order.forEach(id=>{const c=songOf(id),b=document.createElement("button");b.className="card";const uc=unitColor(c.unit);if(uc){b.style.background=uc[0];b.style.color=uc[1];b.style.borderColor="rgba(0,0,0,.3)"}
@@ -434,7 +437,7 @@ $("info").innerHTML=(c.image?`<img src="${esc(c.image)}" alt="" style="width:72p
 
 // ---- ズーム・パン ----
 const vp=$("vp");let S=1,MX=0,MY=0,vlock=false;
-function setVLock(v){vlock=v;vp.style.overflow=v?"hidden":"";vp.style.touchAction=v?"none":"";vp.style.cursor=v?"default":"";vp.style.borderColor=v?"#e8742a":"";$("zlock").textContent=v?"🔒":"🔓";toast(v?"🔒 画面をロックしました":"🔓 ロックを解除しました")}
+function setVLock(v){vlock=v;moved=false;drag=null;vp.style.overflow=v?"hidden":"";vp.style.touchAction=v?"none":"";vp.style.cursor=v?"default":"";vp.style.borderColor=v?"#e8742a":"";$("zlock").textContent=v?"🔒":"🔓";toast(v?"🔒 画面をロックしました":"🔓 ロックを解除しました")}
 $("zlock").onclick=()=>setVLock(!vlock);
 addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.key.toLowerCase()!=="l"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!code||$("room").hidden)return;setVLock(!vlock)});
 function zoom(ns,px,py,force){if(vlock&&!force)return;ns=Math.min(3,Math.max(.15,ns));const cx=(vp.scrollLeft+px-MX)/S,cy=(vp.scrollTop+py-MY)/S;S=ns;
@@ -448,7 +451,7 @@ $("zin").onclick=()=>zoom(S*1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zout").onclick=()=>zoom(S/1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zfit").onclick=fit;
 let drag=null,moved=false;
-vp.addEventListener("pointerdown",e=>{if(vlock)return;if(e.pointerType==="touch"||(e.button!==0&&e.button!==2))return;drag={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};moved=false});
+vp.addEventListener("pointerdown",e=>{if(vlock){moved=false;drag=null;return}if(e.pointerType==="touch"||(e.button!==0&&e.button!==2))return;drag={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};moved=false});
 addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved){vp.scrollLeft=drag.sl-dx;vp.scrollTop=drag.st-dy}});
 addEventListener("pointerup",()=>{drag=null});
 vp.addEventListener("contextmenu",e=>e.preventDefault());
@@ -652,14 +655,14 @@ setInterval(abilityBtn,500);
 $("abtn").onclick=()=>useAbility();
 addEventListener("keydown",e=>{if(e.code!=="Space"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(e.repeat||!room||!$("bpick").hidden||$("abtn").hidden)return;if($("abtn").disabled){lackFx();return}useAbility()});
 addEventListener("keyup",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault()});
-function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;if(trickLack(heldNow(uid)||charOf(me.ch).ability)){shakeEl($("abtn"));toast("😈 盤面の空きが足りません（"+trickNeed()+"枚以上の空きが必要）");return}if(heldNow(uid))return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
+function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;if(trickLack(heldNow(uid)||charOf(me.ch).ability)){shakeEl($("abtn"));toast("😈 追加できる札が足りません（"+trickNeed()+"枚以上必要）");return}if(heldNow(uid))return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
 function useAbility(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;const c=charOf(me.ch),k=c.ability,a=ABIL[k],r=room.round;
 const hk=k==="change"?heldNow(uid):null;
 if((a.t!=="active"&&!hk)||roundDone(r)||now()<room.startAt||(!hk&&gaugeNow(uid)<gMax(uid))||(me.us&&me.us[r])||usedRound===r||trapOff(me,r))return;
 if(hk){commitUse("change",r,hk);return}
 commitUse(k,r)}
 function commitUse(k,r,b){const e=k==="change"?b:k;let tz=null;
-if(e==="trick"){const fr=trapFree(),need=trickNeed();if(fr.length<need){toast("😈 盤面の空きが足りません（"+need+"枚以上の空きが必要）");return}tz=JSON.stringify(shuffle(fr).slice(0,4))}
+if(e==="trick"){const fr=trapFree(),need=trickNeed();if(fr.length<need){toast("😈 追加できる札が足りません（"+need+"枚以上必要）");return}tz=JSON.stringify(shuffle(fr).slice(0,4))}
 const upd={[`us/${r}`]:true},fx={k:e,r,t:now(),n:Math.random()};
 if(k==="change"){upd[`bo/${r}`]=b;fx.via=1}
 if(tz)upd[`tz/${r}`]=tz;
@@ -686,7 +689,7 @@ const via=charOf(me.ch).ability==="change";update(ref(db,`rooms/${code}/players/
 $("st").textContent="📌 マークしました（取った人は得点+1）";abilityBtn()}
 function narrowDim(r){const ans=room.quiz[r],taken=new Set(SIM.rounds.map(x=>x.card)),
 keep=new Set([ans,...shuffle(room.deck.filter(id=>id!==ans&&!taken.has(id))).slice(0,7)]);
-dimSet=new Set(room.deck.filter(id=>!keep.has(id)));Object.entries(cardEl).forEach(([id,b])=>b.classList.toggle("dim",dimSet.has(id)))}
+dimSet=new Set([...room.deck.filter(id=>!keep.has(id)),...trapInfo().all]);Object.entries(cardEl).forEach(([id,b])=>b.classList.toggle("dim",dimSet.has(id)))}
 function fxCheck(){Object.entries(room.players||{}).forEach(([id,p])=>{const f=p.fx;if(!f||fxSeen[id]===f.n)return;fxSeen[id]=f.n;if(now()-f.t>4000)return;
 const c=charOf(p.ch),a=ABIL[f.k],who=id===uid?"あなた":p.name;
 if(a){const isDp=f.k==="daiPunch",end=queueSk(c,who,f.via?abN(c)+"→"+a.n:abN(c),skSub(f.k),skCol(f.k),isDp?DP_CUT:undefined);
