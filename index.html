@@ -371,14 +371,16 @@ const PEN=(room.ta||iron)?PEN_IRON:PEN_NORMAL;$("st").textContent="❌ お手つ
 lockT=setTimeout(()=>{locked=false;setBlind(false);if(room.round===r&&room.state==="playing"&&!roundDone(r))$("st").textContent="🎵 この曲はどれ？"},PEN*1000);return}
 const t0=now();if(!(room.players?.[uid]?.tp&&room.players[uid].tp[r]))update(ref(db,`rooms/${code}/players/${uid}`),{[`tp/${r}`]:t0}).catch(()=>{});
 await runTransaction(ref(db,`rooms/${code}/win/${r}`),cur=>cur===null?{uid,t:t0,d:Math.max(0,t0-room.startAt)}:undefined)}
-function trapInfo(){const mine=new Set(),all=new Set(),gone=new Set();Object.entries(room.players||{}).forEach(([id,p])=>{if(p.tz)Object.values(p.tz).forEach(s=>{try{JSON.parse(s).forEach(c=>{all.add(c);if(id===uid)mine.add(c)})}catch(e){}});if(p.hit)Object.values(p.hit).forEach(h=>{if(h&&h.c)gone.add(h.c)})});return{mine,all,gone}}
+function trapInfo(){const mine=new Set(),all=new Set(),gone=new Set(),rep=new Set();Object.entries(room.players||{}).forEach(([id,p])=>{if(p.tz)Object.values(p.tz).forEach(s=>{try{JSON.parse(s).forEach(q=>{all.add(q[0]);rep.add(q[1]);if(id===uid)mine.add(q[0])})}catch(e){}});if(p.hit)Object.values(p.hit).forEach(h=>{if(h&&h.c)gone.add(h.c)})});return{mine,all,gone,rep}}
 function hitTrap(c){const r=room.round,T=trapInfo();if(room.state!=="playing"||locked||now()<room.startAt||now()<frozenUntil||roundDone(r)||T.gone.has(c.ID))return;
 if(T.mine.has(c.ID)){toast("😈 自分で出した罠です");return}
 tapSfx();const k=["dk","sk","pt"][Math.floor(Math.random()*3)];update(ref(db,`rooms/${code}/players/${uid}`),{[`hit/${hash(c.ID)}`]:{c:c.ID,r,k,t:now()}}).catch(()=>{});
 if(k==="dk"){setDark(true);toast("😈 罠だ！視界が狭くなった（札を押すと解除）")}else if(k==="sk")toast("😈 罠だ！以降2ターン、スキルが使えない");else toast("😈 罠だ！得点-1")}
 const trapFree=()=>{const dk=new Set(room.deck),T=trapInfo();return songs.map(x=>x.ID).filter(id=>!dk.has(id)&&!T.all.has(id))};
+const trapSlots=()=>{const T=trapInfo();return SIM.rounds.filter(x=>x.owner&&!T.rep.has(x.card)&&!T.all.has(x.card)).map(x=>x.card)};
+const trapRoom=()=>Math.min(trapFree().length,trapSlots().length);
 const trickNeed=()=>4*Math.max(1,Object.values(room.players||{}).filter(p=>charOf(p.ch).ability==="trick").length);
-const trickLack=k=>k==="trick"&&trapFree().length<trickNeed();
+const trickLack=k=>k==="trick"&&trapRoom()<trickNeed();
 function cardClick(c,b){if(dark&&room.state==="playing"&&!roundDone(room.round)&&now()>=room.startAt&&!locked&&now()>=frozenUntil)setDark(false);if(trapInfo().all.has(c.ID)){hitTrap(c);return}tap(c,b)}
 
 let boardKey="",cardEl={},fitted=false;
@@ -395,9 +397,9 @@ function dpRelease(k){if(!dpHold.has(k))return;dpHold.delete(k);render();const[c
 Object.values(cardEl).forEach(b=>{if(!alive(b))return;const r=b.getBoundingClientRect(),dx=(cx-(r.left+r.width/2))/S,dy=(cy-(r.top+r.height/2))/S;
 b.animate([{transform:`translate(${dx}px,${dy}px) scale(.35) rotate(${Math.round(Math.random()*180-90)}deg)`},{transform:"none"}],{duration:DP_DEAL-300,delay:Math.random()*300,easing:"cubic-bezier(.2,.9,.3,1.1)",fill:"backwards"})})}
 function layout(){const evs=[];Object.entries(room.players||{}).forEach(([id,p])=>{if(p.dp)Object.entries(p.dp).forEach(([r,seed])=>{if(seed&&!dpHold.has(id+":"+r))evs.push({r:+r,id,seed:+seed})})});
-evs.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0));const o=[...room.deck],ex=trapList();let xi=0;const addEx=m=>{while(xi<ex.length&&ex[xi].r<=m){const rd=rng(hash(ex[xi].c));rd();if(!o.includes(ex[xi].c))o.splice(Math.floor(rd()*(o.length+1)),0,ex[xi].c);xi++}};
+evs.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0));const o=[...room.deck],ex=trapList();let xi=0;const addEx=m=>{while(xi<ex.length&&ex[xi].r<=m){const rd=rng(hash(ex[xi].c));rd();if(!o.includes(ex[xi].c)){const k=o.indexOf(ex[xi].at);if(k>=0)o[k]=ex[xi].c;else o.splice(Math.floor(rd()*(o.length+1)),0,ex[xi].c)}xi++}};
 evs.forEach(e=>{addEx(e.r);const rnd=rng(e.seed);rnd();rnd();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[o[i],o[j]]=[o[j],o[i]]}});addEx(1e9);return o}
-function trapList(){const l=[];Object.entries(room.players||{}).forEach(([id,p])=>{if(p.tz)Object.entries(p.tz).forEach(([r,sv])=>{try{JSON.parse(sv).forEach(c=>l.push({r:+r,id,c}))}catch(e){}})});l.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0)||(a.c<b.c?-1:1));return l}
+function trapList(){const l=[];Object.entries(room.players||{}).forEach(([id,p])=>{if(p.tz)Object.entries(p.tz).forEach(([r,sv])=>{try{JSON.parse(sv).forEach(q=>l.push({r:+r,id,c:q[0],at:q[1]}))}catch(e){}})});l.sort((a,b)=>a.r-b.r||(a.id<b.id?-1:a.id>b.id?1:0)||(a.c<b.c?-1:1));return l}
 function markedSet(){return new Set((SIM.marks||[]).map(m=>m.cid))}
 function buildBoard(){const order=layout(),key=order.join(",")+"|"+(room.kira||[]).join(",");if(key===boardKey)return;boardKey=key;cardEl={};const g=$("grid");g.innerHTML="";
 order.forEach(id=>{const c=songOf(id),b=document.createElement("button");b.className="card";const uc=unitColor(c.unit);if(uc){b.style.background=uc[0];b.style.color=uc[1];b.style.borderColor="rgba(0,0,0,.3)"}
@@ -655,14 +657,14 @@ setInterval(abilityBtn,500);
 $("abtn").onclick=()=>useAbility();
 addEventListener("keydown",e=>{if(e.code!=="Space"||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;e.preventDefault();if(e.repeat||!room||!$("bpick").hidden||$("abtn").hidden)return;if($("abtn").disabled){lackFx();return}useAbility()});
 addEventListener("keyup",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))e.preventDefault()});
-function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;if(trickLack(heldNow(uid)||charOf(me.ch).ability)){shakeEl($("abtn"));toast("😈 追加できる札が足りません（"+trickNeed()+"枚以上必要）");return}if(heldNow(uid))return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
+function lackFx(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;if(trickLack(heldNow(uid)||charOf(me.ch).ability)){shakeEl($("abtn"));toast("😈 札を置く空きスペースが足りません（取られた札が"+trickNeed()+"枚以上必要）");return}if(heldNow(uid))return;const n=gaugeNow(uid),m=gMax(uid);if(n<m){shakeEl($("abtn"));shakeEl($("gaug"));toast("⚡ ゲージが足りません（"+n+" / "+m+"）")}}
 function useAbility(){const me=room.players&&room.players[uid];if(!me||room.state!=="playing")return;const c=charOf(me.ch),k=c.ability,a=ABIL[k],r=room.round;
 const hk=k==="change"?heldNow(uid):null;
 if((a.t!=="active"&&!hk)||roundDone(r)||now()<room.startAt||(!hk&&gaugeNow(uid)<gMax(uid))||(me.us&&me.us[r])||usedRound===r||trapOff(me,r))return;
 if(hk){commitUse("change",r,hk);return}
 commitUse(k,r)}
 function commitUse(k,r,b){const e=k==="change"?b:k;let tz=null;
-if(e==="trick"){const fr=trapFree(),need=trickNeed();if(fr.length<need){toast("😈 追加できる札が足りません（"+need+"枚以上必要）");return}tz=JSON.stringify(shuffle(fr).slice(0,4))}
+if(e==="trick"){const fr=trapFree(),sl=trapSlots(),need=trickNeed();if(Math.min(fr.length,sl.length)<need){toast("😈 札を置く空きスペースが足りません（取られた札が"+need+"枚以上必要）");return}const a=shuffle(fr).slice(0,4),b=shuffle(sl).slice(0,4);tz=JSON.stringify(a.map((c,i)=>[c,b[i]]))}
 const upd={[`us/${r}`]:true},fx={k:e,r,t:now(),n:Math.random()};
 if(k==="change"){upd[`bo/${r}`]=b;fx.via=1}
 if(tz)upd[`tz/${r}`]=tz;
