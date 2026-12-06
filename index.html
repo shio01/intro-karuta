@@ -125,6 +125,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
 .av{width:44px;height:44px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(128,128,128,.15);flex:0 0 auto}
 .av.sm{width:26px;height:26px;font-size:17px;border-radius:6px;margin-right:4px}
 .players span{display:inline-flex;align-items:center}
+#tatimer{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.1;margin-top:4px;text-align:right}#tatimer small{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
 #left{font-size:28px;font-weight:800;color:var(--acc);line-height:1}
 .hud{display:flex;gap:12px;align-items:flex-start}.hl{flex:1;min-width:0}
 #sb{border-collapse:separate;border-spacing:0;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:210px;flex:0 0 auto}
@@ -207,7 +208,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
 <section id="room" hidden>
  <div class="center" style="margin-bottom:8px"><button class="main" id="start" hidden>スタート</button></div>
  <div class="hud"><div class="hl">
-  <div class="bar"><div id="roomcode"></div><div><button class="zb" id="zout">－</button> <button class="zb" id="zfit">全体</button> <button class="zb" id="zin">＋</button> <button class="zb" id="zlock" title="画面ロック（Lキー）">🔓</button></div><div id="left"></div></div>
+  <div class="bar"><div id="roomcode"></div><div><button class="zb" id="zout">－</button> <button class="zb" id="zfit">全体</button> <button class="zb" id="zin">＋</button> <button class="zb" id="zlock" title="画面ロック（Lキー）">🔓</button></div><div><div id="left"></div><div id="tatimer" hidden></div></div></div>
   <div id="bonus"></div>
   <div id="gaug"></div>
   <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"><button class="main" id="abtn" hidden style="padding:6px 14px;font-size:14px"></button></div>
@@ -239,7 +240,7 @@ import * as CFG from "./config.js";
 const AUDIO_DIR="https://pub-8b7358cdd5c543899a63eec2e7f040d4.r2.dev/";
 const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
-const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#f8b878","#222"]};
+const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#ffa726","#222"],sena:["#e6b800","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#ff7f11","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
 const VERSION="1.1";
 const MAX_PLAYERS=6,TA_N=20,TA_MISS_MS=5000,TA_PREVIEW=10000;
@@ -326,6 +327,10 @@ if(lastHost&&h!==lastHost)toast(h===uid?"👑 あなたが新しいホストに�
 if(!h||!P[h]||P[h].off!==true||!P[uid]||P[uid].off===true)return;
 const heirs=Object.keys(P).filter(id=>id!==h&&P[id].off!==true).sort();if(heirs[0]!==uid||Date.now()-hostTry<4000)return;hostTry=Date.now();
 update(ref(db,"rooms/"+code),{host:uid}).catch(()=>{})}
+setInterval(()=>{const el=$("tatimer");if(!room||!room.ta||room.state==="lobby"||room.state==="preview"){el.hidden=true;return}el.hidden=false;
+const me=room.players&&room.players[uid]||{},r=room.round;let rt=0;SIM.rounds.forEach(x=>{if(x.w&&x.w.uid===uid)rt+=x.w.d});
+let cur=0;if(room.state==="playing"&&!roundDone(r)&&now()>=room.startAt)cur=now()-room.startAt;
+const pen=(me.miss||0)*TA_MISS_MS;el.innerHTML="⏱ "+((rt+cur+pen)/1000).toFixed(2)+"秒"+(pen?"<small>（お手つき+"+(pen/1000)+"秒）</small>":"")},50);
 let taStarted=false;
 function sync(){SIM=sim();if(room.ta&&room.state==="lobby"&&room.host===uid&&!taStarted&&room.players&&room.players[uid]&&room.players[uid].rd){taStarted=true;update(ref(db,"rooms/"+code),{state:"preview",startAt:now()+TA_PREVIEW}).catch(()=>{taStarted=false})}
 hostCheck();dpWatch();setMode(room.mode);render();missCheck();abilityBtn();fxCheck();autoEvents();
@@ -336,7 +341,6 @@ if(room.state==="playing"&&!w&&skipOf(r)&&room.host===uid&&advancedRound!==r){ad
 if(room.state==="playing"&&w&&doneRound!==r){doneRound=r;stop();dimSet=null;Object.values(cardEl).forEach(b=>b.classList.remove("dim"));showReview(songOf(room.quiz[r]),w,r);playReview(songOf(room.quiz[r]));
 const kz=(room.kira||[]).includes(room.quiz[r])?" ✨キラ札！+2点":"";const ow=(SIM.rounds[r]&&SIM.rounds[r].owner)||w.uid;$("st").textContent=(ow===uid?"✅ あなたが取った！":"💨 "+(room.players[ow]?.name||"誰か")+" が取った")+kz;
 }
-if(room.state==="playing"&&w&&room.ta&&room.host===uid&&advancedRound!==r){advancedRound=r;setTimeout(()=>{if(room&&room.round===r&&room.state==="playing")advance()},1300)}
 if(room.state==="playing"&&w){updReview(r);checkClose(r,w);roundSkillFx(r);if(room.host===uid&&advancedRound!==r&&Object.values(room.players||{}).filter(p=>!p.off).every(p=>p.ok===r)){advancedRound=r;advance()}}
 if(room.state==="lobby"&&room.ta)$("st").textContent="⏱ タイムアタック準備中…";else if(room.state==="lobby")$("st").textContent="参加者を待っています。合言葉を友達に伝えてください（出題数: "+room.quiz.length+"）✨光る札(キラ札)は2点　スタート後に盤面を20秒間見られます";
 if(room.state==="ended"){stop();$("review").hidden=true;$("st").textContent="🏁 終了！";if(!resultShown){resultShown=true;if(room.ta)showTA();else{awardCoins();showResults()}}}}
