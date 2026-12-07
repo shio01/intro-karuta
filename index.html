@@ -125,7 +125,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
 .av{width:44px;height:44px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;background:rgba(128,128,128,.15);flex:0 0 auto}
 .av.sm{width:26px;height:26px;font-size:17px;border-radius:6px;margin-right:4px}
 .players span{display:inline-flex;align-items:center}
-#tatimer{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.1;margin-top:4px;text-align:right}#tatimer small{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
+#vp.tahide #grid{visibility:hidden}#tatimer{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--fg);line-height:1.1;margin-top:4px;text-align:right}#tatimer small{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
 #left{font-size:28px;font-weight:800;color:var(--acc);line-height:1}
 .hud{display:flex;gap:12px;align-items:flex-start}.hl{flex:1;min-width:0}
 #sb{border-collapse:separate;border-spacing:0;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:210px;flex:0 0 auto}
@@ -327,7 +327,7 @@ if(lastHost&&h!==lastHost)toast(h===uid?"👑 あなたが新しいホストに�
 if(!h||!P[h]||P[h].off!==true||!P[uid]||P[uid].off===true)return;
 const heirs=Object.keys(P).filter(id=>id!==h&&P[id].off!==true).sort();if(heirs[0]!==uid||Date.now()-hostTry<4000)return;hostTry=Date.now();
 update(ref(db,"rooms/"+code),{host:uid}).catch(()=>{})}
-setInterval(()=>{const el=$("tatimer");if(!room||!room.ta||room.state==="lobby"||room.state==="preview"){el.hidden=true;return}el.hidden=false;
+setInterval(()=>{const el=$("tatimer");vp.classList.toggle("tahide",!!(room&&room.ta&&room.state==="playing"&&roundDone(room.round)));if(!room||!room.ta||room.state==="lobby"||room.state==="preview"){el.hidden=true;return}el.hidden=false;
 const me=room.players&&room.players[uid]||{},r=room.round;let rt=0;SIM.rounds.forEach(x=>{if(x.w&&x.w.uid===uid)rt+=x.w.d});
 let cur=0;if(room.state==="playing"&&!roundDone(r)&&now()>=room.startAt)cur=now()-room.startAt;
 const pen=(me.miss||0)*TA_MISS_MS;el.innerHTML="⏱ "+((rt+cur+pen)/1000).toFixed(2)+"秒"+(pen?"<small>（お手つき+"+(pen/1000)+"秒）</small>":"")},50);
@@ -866,7 +866,7 @@ const a=document.createElement("span");a.textContent=e;const b=document.createEl
 let myMiss=0,resultShown=false;
 $("resbtn").onclick=()=>room.ta?showTA():showResults();
 let resAnimUsed=false;
-const UPDATES=[["🆕 新モード",["⏱ タイムアタック（20問・ひとり用）：反応タイムの合計＋お手つき1回5秒で競う","🏅 ウィークリーランキング：毎週月曜0:00（日本時間）リセット。学マス／シャニマス別、上位10位を表示"]],
+const UPDATES=[["🆕 新モード",["⏱ タイムアタック（20問・ひとり用）：反応タイムの合計＋お手つき1回5秒で競う","🏅 ランキング：今週（毎週月曜0:00リセット）と全体（これまでのベスト）。学マス／シャニマス別、上位10位を表示"]],
 ["⚡ スキルの変更",["香名江（変身）：ゲージMAXで他プレイヤーのスキルをランダムでコピーする自動発動に変更。ボタンで使うスキルは「次の1回だけ」使える状態で持つ。ゲージ最大4","リーリヤ（サイン）：自動発動に変更。ランダムな札にサインが付き、取るとリーリヤだけ+1点。サイン付きは場に最大4枚まで。ゲージ最大4","佑芽（競り勝つ）：判定を0.4秒以内に変更（僅差のカットインも0.4秒以内）。ゲージ最大2・開始時のゲージも2","清夏（集中）：説明文を更新"]],
 ["🎮 操作・画面",["1〜4キーで絵文字（👏😭🎉👎）を送れるように","スタートボタンを画面上部へ移動","曲が止まってから次の曲が始まるまでを0.2秒延長","画面ロック：札エリアのスクロール／ズームを🔓ボタンまたはLキーで固定"]]];
 function showUpdates(){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
@@ -877,15 +877,19 @@ $("updbtn").onclick=showUpdates;
 const jst=()=>new Date(now()+9*3600*1000);
 function weekKey(){const t=jst(),d=(t.getUTCDay()+6)%7,m=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()-d));return m.getUTCFullYear()+String(m.getUTCMonth()+1).padStart(2,"0")+String(m.getUTCDate()).padStart(2,"0")}
 const fmtT=ms=>(ms/1000).toFixed(2)+"秒";
-async function rankFetch(m){const q=query(ref(db,`ranking/${weekKey()}/${m}`),orderByChild("ms"),limitToFirst(10)),s=await tmo(get(q),8000,"timeout"),l=[];s.forEach(c=>{l.push({id:c.key,...c.val()})});return l}
-async function rankSubmit(m,ms,miss){const nmv=(room.players&&room.players[uid]&&room.players[uid].name)||"ゲスト";let better=false;
-await tmo(runTransaction(ref(db,`ranking/${weekKey()}/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){better=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout");return better}
+async function rankFetch(m,sc){const q=query(ref(db,`ranking/${sc==="all"?"all":weekKey()}/${m}`),orderByChild("ms"),limitToFirst(10)),s=await tmo(get(q),8000,"timeout"),l=[];s.forEach(c=>{l.push({id:c.key,...c.val()})});return l}
+async function rankSubmit(m,ms,miss){const nmv=(room.players&&room.players[uid]&&room.players[uid].name)||"ゲスト";let better=false,bestAll=false;
+await tmo(runTransaction(ref(db,`ranking/${weekKey()}/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){better=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout");
+try{await tmo(runTransaction(ref(db,`ranking/all/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){bestAll=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout")}catch(e){}return{better,bestAll}}
 function rankHtml(l,me){if(!l.length)return"<p>まだ記録がありません</p>";const med=["🥇","🥈","🥉"];return'<table style="width:100%;border-collapse:collapse;font-size:15px">'+l.map((x,i)=>`<tr style="${x.id===me?"font-weight:800;background:rgba(232,116,42,.18)":""}"><td style="padding:3px 6px">${med[i]||i+1}</td><td>${esc(x.name||"ゲスト")}</td><td style="text-align:right"><b>${fmtT(x.ms)}</b></td><td style="text-align:right"><small>お手つき${x.miss||0}</small></td></tr>`).join("")+"</table>"}
 function showRanking(m0){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
-const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(92vw,440px);max-height:86vh;overflow:auto";o.appendChild(b);document.body.appendChild(o);
-let m=m0||mode;const draw=async()=>{b.innerHTML='<h3 style="margin:0 0 6px">🏅 ウィークリーランキング</h3><div style="font-size:12px;color:var(--mut);margin-bottom:8px">毎週月曜0:00にリセット（日本時間）・20問の合計タイム（お手つき1回+5秒）</div><div class="row"><button class="tab'+(m==="gakumas"?" on":"")+'" data-m="gakumas">学マス</button><button class="tab'+(m==="shiny"?" on":"")+'" data-m="shiny">シャニマス</button></div><div id="rkl">読み込み中…</div><div class="center" style="margin-top:10px"><button class="main" id="rkx">閉じる</button></div>';
+const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,780px);max-height:86vh;overflow:auto";o.appendChild(b);document.body.appendChild(o);
+let m=m0||mode;const draw=async()=>{b.innerHTML='<h3 style="margin:0 0 6px">🏅 ランキング</h3><div style="font-size:12px;color:var(--mut);margin-bottom:8px">20問の合計タイム（お手つき1回+5秒）・上位10位</div><div class="row"><button class="tab'+(m==="gakumas"?" on":"")+'" data-m="gakumas">学マス</button><button class="tab'+(m==="shiny"?" on":"")+'" data-m="shiny">シャニマス</button></div><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px"><div style="flex:1 1 300px"><div style="font-weight:800;margin-bottom:4px">📅 ウィークリー<small style="font-weight:400;color:var(--mut)">（毎週月曜0:00リセット）</small></div><div id="rkw">読み込み中…</div></div><div style="flex:1 1 300px"><div style="font-weight:800;margin-bottom:4px">👑 全体<small style="font-weight:400;color:var(--mut)">（これまでのベスト）</small></div><div id="rka">読み込み中…</div></div></div><div class="center" style="margin-top:10px"><button class="main" id="rkx">閉じる</button></div>';
 b.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{m=t.dataset.m;draw()});$("rkx").onclick=()=>o.remove();
-try{await tmo(ready,8000,"login");const l=await rankFetch(m);if($("rkl"))$("rkl").innerHTML=rankHtml(l,uid)}catch(e){if($("rkl"))$("rkl").textContent="ランキングを読み込めませんでした（Firebaseのルールに ranking の追加が必要です）"}};
+const fail="読み込めませんでした（Firebaseのルールを確認してください）";
+try{await tmo(ready,8000,"login")}catch(e){if($("rkw"))$("rkw").textContent=fail;if($("rka"))$("rka").textContent=fail;return}
+rankFetch(m,"week").then(l=>{if($("rkw"))$("rkw").innerHTML=rankHtml(l,uid)}).catch(()=>{if($("rkw"))$("rkw").textContent=fail});
+rankFetch(m,"all").then(l=>{if($("rka"))$("rka").innerHTML=rankHtml(l,uid)}).catch(()=>{if($("rka"))$("rka").textContent=fail})};
 o.onclick=e=>{if(e.target===o)o.remove()};draw()}
 $("rkbtn").onclick=()=>showRanking();
 function showTA(){const me=room.players[uid]||{},miss=me.miss||0;let rt=0,n=0;const per=[];
@@ -898,8 +902,8 @@ rb.innerHTML=`<h2 style="margin:0 0 8px">⏱ タイムアタック結果</h2><di
 <div class="center" style="margin-top:12px"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;sting();confetti(60,true);
 if(!SV.sp.ta){SV.sp=SV.sp||{};SV.sp.ta=1;persist();const nc=chars.find(c=>tierOf(c)===3);if(nc&&!owned(nc.ID))toast("🎁 トップ画面に戻ると新キャラが開放されます")}
-(async()=>{try{const better=await rankSubmit(m,total,miss),l=await rankFetch(m),i=l.findIndex(x=>x.id===uid);
-$("tarank").innerHTML=(better?"🎉 今週の自己ベスト更新！":"今週の自己ベストは更新されませんでした")+(i>=0?"（"+(i+1)+"位）":"")+'<div style="margin-top:6px;text-align:left">'+rankHtml(l,uid)+"</div>"}catch(e){$("tarank").textContent="ランキングに接続できませんでした（Firebaseのルールに ranking の追加が必要です）"}})()}
+(async()=>{try{const {better,bestAll}=await rankSubmit(m,total,miss),l=await rankFetch(m),la=await rankFetch(m,"all").catch(()=>[]),i=l.findIndex(x=>x.id===uid);
+$("tarank").innerHTML=(better?"🎉 今週の自己ベスト更新！":"今週の自己ベストは更新されませんでした")+(i>=0?"（今週"+(i+1)+"位）":"")+(bestAll?"<br>👑 全体ランキングの自己ベストも更新！":"")+'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;text-align:left"><div style="flex:1 1 260px"><b>📅 ウィークリー</b>'+rankHtml(l,uid)+'</div><div style="flex:1 1 260px"><b>👑 全体</b>'+rankHtml(la,uid)+"</div></div>"}catch(e){$("tarank").textContent="ランキングに接続できませんでした（Firebaseのルールに ranking の追加が必要です）"}})()}
 function showResults(){const kira=room.kira||[],P=room.players||{},st={};
 Object.entries(P).forEach(([id,v])=>st[id]={id,name:v.name,pt:SIM.tot[id]||0,n:0,k:0,miss:v.miss||0});
 let fast=null;
