@@ -303,7 +303,7 @@ say("曲リストを読み込み中…");setSongs(await loadSongs(mode));await l
 if(songs.length<2)return say("曲が2曲以上必要です。読み込めた曲数: "+songs.length);
 const deck=shuffle(songs.map(s=>s.ID)).slice(0,BOARD_SIZE),n=Math.min(TA_N,deck.length),quiz=shuffle(deck).slice(0,n);
 say("準備中…");let made=false;
-for(let i=0;i<10&&!made;i++){code=String(Math.floor(1000+Math.random()*9000));
+for(let i=0;i<10&&!made;i++){code=String(Math.floor(10000+Math.random()*90000));
 try{await tmo(set(ref(db,"rooms/"+code),{mode,host:uid,ta:1,state:"lobby",round:-1,startAt:0,deck,quiz,kira:[],bonus:[],players:{[uid]:{name:nm(),ch:"ta_none"}}}),8000,"データベースに書き込めません。ルールを確認してください");made=true}
 catch(e){if(!/permission/i.test(String(e&&e.message)))throw e}}
 if(!made){code=null;return say("部屋を作れませんでした（Permission denied）")}
@@ -881,18 +881,33 @@ async function rankFetch(m,sc){if(sc==="all"){const sn=await tmo(get(ref(db,"ran
 sn.forEach(w=>{const v=w.child(m);if(!v.exists())return;v.forEach(c=>{const x=c.val();if(x&&typeof x.ms==="number"&&(!best[c.key]||x.ms<best[c.key].ms))best[c.key]={id:c.key,...x}})});
 return Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,10)}
 const q=query(ref(db,`ranking/${sc==="all"?"all":weekKey()}/${m}`),orderByChild("ms"),limitToFirst(10)),s=await tmo(get(q),8000,"timeout"),l=[];s.forEach(c=>{l.push({id:c.key,...c.val()})});return l}
-async function rankSubmit(m,ms,miss){const nmv=(room.players&&room.players[uid]&&room.players[uid].name)||"ゲスト";let better=false,bestAll=false;
-await tmo(runTransaction(ref(db,`ranking/${weekKey()}/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){better=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout");
-try{await tmo(runTransaction(ref(db,`ranking/all/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){bestAll=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout")}catch(e){}return{better,bestAll}}
-function rankHtml(l,me){if(!l.length)return"<p>まだ記録がありません</p>";const med=["🥇","🥈","🥉"];return'<table style="width:100%;border-collapse:collapse;font-size:15px">'+l.map((x,i)=>`<tr style="${x.id===me?"font-weight:800;background:rgba(232,116,42,.18)":""}"><td style="padding:3px 6px">${med[i]||i+1}</td><td>${esc(x.name||"ゲスト")}</td><td style="text-align:right"><b>${fmtT(x.ms)}</b></td><td style="text-align:right"><small>お手つき${x.miss||0}</small></td></tr>`).join("")+"</table>"}
+async function rankSubmit(m,ms,miss,ds){const nmv=(room.players&&room.players[uid]&&room.players[uid].name)||"ゲスト";let better=false,bestAll=false;
+await tmo(runTransaction(ref(db,`ranking/${weekKey()}/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){better=true;return{name:nmv,ms,miss,t:now(),rc:code,ds}}return undefined}),8000,"timeout");
+try{await tmo(runTransaction(ref(db,`ranking/all/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){bestAll=true;return{name:nmv,ms,miss,t:now(),rc:code,ds}}return undefined}),8000,"timeout")}catch(e){}return{better,bestAll}}
+const VERIFY_FROM=1796646241326,roomCache={};
+async function rankCheck(x){const R=[];if(!(x.t>=VERIFY_FROM))return R;
+if(!x.rc||!Array.isArray(x.ds))return["検証データなし"];
+const ds=x.ds,sum=ds.reduce((a,b)=>a+(+b||0),0);
+if(sum+TA_MISS_MS*(x.miss||0)!==x.ms)R.push("タイムの合計が内訳と合わない");
+if(ds.some(d=>!(d>=200)))R.push("反応が速すぎる（0.2秒未満）");
+let rm=roomCache[x.rc];if(rm===undefined){try{rm=(await tmo(get(ref(db,"rooms/"+x.rc)),8000,"t")).val()}catch(e){rm=null}roomCache[x.rc]=rm}
+if(String(x.rc).length!==5)R.push("合言葉が5桁でない（タイムアタックの部屋ではない）");
+if(!rm)R.push("記録元の部屋データがない");
+else{if(!rm.ta)R.push("タイムアタックの部屋ではない");
+const q=(rm.quiz||[]).length;if(ds.length!==q)R.push("問題数が合わない");
+const w=rm.win||{};let bad=0;ds.forEach((d,r)=>{const v=w[r];if(!v||v.uid!==x.id||v.d!==d)bad++});if(bad)R.push("部屋の記録と"+bad+"問ぶん不一致");
+const pm=rm.players&&rm.players[x.id];if(!pm||(pm.miss||0)!==(x.miss||0))R.push("お手つき回数が部屋の記録と不一致")}
+return R}
+function applyVerify(box,l){l.forEach(async x=>{try{const R=await rankCheck(x);if(!R.length)return;const el=[...box.querySelectorAll(".rkf")].find(e=>e.dataset.k===x.id);if(el){el.textContent="⚠";el.title="要確認: "+R.join(" / ");el.style.color="#d32f2f"}}catch(e){}})}
+function rankHtml(l,me){if(!l.length)return"<p>まだ記録がありません</p>";const med=["🥇","🥈","🥉"];return'<table style="width:100%;border-collapse:collapse;font-size:15px">'+l.map((x,i)=>`<tr style="${x.id===me?"font-weight:800;background:rgba(232,116,42,.18)":""}"><td style="padding:3px 6px">${med[i]||i+1}</td><td>${esc(x.name||"ゲスト")}<span class="rkf" data-k="${esc(x.id)}" style="margin-left:4px;cursor:help"></span></td><td style="text-align:right"><b>${fmtT(x.ms)}</b></td><td style="text-align:right"><small>お手つき${x.miss||0}</small></td></tr>`).join("")+"</table>"}
 function showRanking(m0){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
 const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,780px);max-height:86vh;overflow:auto";o.appendChild(b);document.body.appendChild(o);
 let m=m0||mode;const draw=async()=>{b.innerHTML='<h3 style="margin:0 0 6px">🏅 ランキング</h3><div style="font-size:12px;color:var(--mut);margin-bottom:8px">20問の合計タイム（お手つき1回+5秒）・上位10位</div><div class="row"><button class="tab'+(m==="gakumas"?" on":"")+'" data-m="gakumas">学マス</button><button class="tab'+(m==="shiny"?" on":"")+'" data-m="shiny">シャニマス</button></div><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px"><div style="flex:1 1 300px"><div style="font-weight:800;margin-bottom:4px">📅 ウィークリー<small style="font-weight:400;color:var(--mut)">（毎週月曜0:00リセット）</small></div><div id="rkw">読み込み中…</div></div><div style="flex:1 1 300px"><div style="font-weight:800;margin-bottom:4px">👑 全体<small style="font-weight:400;color:var(--mut)">（これまでのベスト）</small></div><div id="rka">読み込み中…</div></div></div><div class="center" style="margin-top:10px"><button class="main" id="rkx">閉じる</button></div>';
 b.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{m=t.dataset.m;draw()});$("rkx").onclick=()=>o.remove();
 const fail="読み込めませんでした（Firebaseのルールを確認してください）";
 try{await tmo(ready,8000,"login")}catch(e){if($("rkw"))$("rkw").textContent=fail;if($("rka"))$("rka").textContent=fail;return}
-rankFetch(m,"week").then(l=>{if($("rkw"))$("rkw").innerHTML=rankHtml(l,uid)}).catch(()=>{if($("rkw"))$("rkw").textContent=fail});
-rankFetch(m,"all").then(l=>{if($("rka"))$("rka").innerHTML=rankHtml(l,uid)}).catch(()=>{if($("rka"))$("rka").textContent=fail})};
+rankFetch(m,"week").then(l=>{if($("rkw")){$("rkw").innerHTML=rankHtml(l,uid);applyVerify($("rkw"),l)}}).catch(()=>{if($("rkw"))$("rkw").textContent=fail});
+rankFetch(m,"all").then(l=>{if($("rka")){$("rka").innerHTML=rankHtml(l,uid);applyVerify($("rka"),l)}}).catch(()=>{if($("rka"))$("rka").textContent=fail})};
 o.onclick=e=>{if(e.target===o)o.remove()};draw()}
 $("rkbtn").onclick=()=>showRanking();
 function showTA(){const me=room.players[uid]||{},miss=me.miss||0;let rt=0,n=0;const per=[];
@@ -905,7 +920,7 @@ rb.innerHTML=`<h2 style="margin:0 0 8px">⏱ タイムアタック結果</h2><di
 <div class="center" style="margin-top:12px"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;sting();confetti(60,true);
 if(!SV.sp.ta){SV.sp=SV.sp||{};SV.sp.ta=1;persist();const nc=chars.find(c=>tierOf(c)===3);if(nc&&!owned(nc.ID))toast("🎁 トップ画面に戻ると新キャラが開放されます")}
-(async()=>{try{const {better,bestAll}=await rankSubmit(m,total,miss),l=await rankFetch(m),la=await rankFetch(m,"all").catch(()=>[]),i=l.findIndex(x=>x.id===uid);
+(async()=>{try{const {better,bestAll}=await rankSubmit(m,total,miss,per),l=await rankFetch(m),la=await rankFetch(m,"all").catch(()=>[]),i=l.findIndex(x=>x.id===uid);
 $("tarank").innerHTML=(better?"🎉 今週の自己ベスト更新！":"今週の自己ベストは更新されませんでした")+(i>=0?"（今週"+(i+1)+"位）":"")+(bestAll?"<br>👑 全体ランキングの自己ベストも更新！":"")+'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;text-align:left"><div style="flex:1 1 260px"><b>📅 ウィークリー</b>'+rankHtml(l,uid)+'</div><div style="flex:1 1 260px"><b>👑 全体</b>'+rankHtml(la,uid)+"</div></div>"}catch(e){$("tarank").textContent="ランキングに接続できませんでした（Firebaseのルールに ranking の追加が必要です）"}})()}
 function showResults(){const kira=room.kira||[],P=room.players||{},st={};
 Object.entries(P).forEach(([id,v])=>st[id]={id,name:v.name,pt:SIM.tot[id]||0,n:0,k:0,miss:v.miss||0});
