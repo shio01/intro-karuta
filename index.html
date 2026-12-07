@@ -877,7 +877,10 @@ $("updbtn").onclick=showUpdates;
 const jst=()=>new Date(now()+9*3600*1000);
 function weekKey(){const t=jst(),d=(t.getUTCDay()+6)%7,m=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()-d));return m.getUTCFullYear()+String(m.getUTCMonth()+1).padStart(2,"0")+String(m.getUTCDate()).padStart(2,"0")}
 const fmtT=ms=>(ms/1000).toFixed(2)+"秒";
-async function rankFetch(m,sc){const q=query(ref(db,`ranking/${sc==="all"?"all":weekKey()}/${m}`),orderByChild("ms"),limitToFirst(10)),s=await tmo(get(q),8000,"timeout"),l=[];s.forEach(c=>{l.push({id:c.key,...c.val()})});return l}
+async function rankFetch(m,sc){if(sc==="all"){const sn=await tmo(get(ref(db,"ranking")),10000,"timeout"),best={};
+sn.forEach(w=>{const v=w.child(m);if(!v.exists())return;v.forEach(c=>{const x=c.val();if(x&&typeof x.ms==="number"&&(!best[c.key]||x.ms<best[c.key].ms))best[c.key]={id:c.key,...x}})});
+return Object.values(best).sort((a,b)=>a.ms-b.ms).slice(0,10)}
+const q=query(ref(db,`ranking/${sc==="all"?"all":weekKey()}/${m}`),orderByChild("ms"),limitToFirst(10)),s=await tmo(get(q),8000,"timeout"),l=[];s.forEach(c=>{l.push({id:c.key,...c.val()})});return l}
 async function rankSubmit(m,ms,miss){const nmv=(room.players&&room.players[uid]&&room.players[uid].name)||"ゲスト";let better=false,bestAll=false;
 await tmo(runTransaction(ref(db,`ranking/${weekKey()}/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){better=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout");
 try{await tmo(runTransaction(ref(db,`ranking/all/${m}/${uid}`),cur=>{if(!cur||ms<cur.ms){bestAll=true;return{name:nmv,ms,miss,t:now()}}return undefined}),8000,"timeout")}catch(e){}return{better,bestAll}}
