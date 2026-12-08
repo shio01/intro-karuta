@@ -250,7 +250,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#3a3a3a","#fff"],sena:["#ffc400","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#ff7f11","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="1.3",BUILD="20261209-025014";
+const VERSION="1.3",BUILD="20261209-030327";
 const MAX_PLAYERS=6,TA_N=20,TA_MISS_MS=5000,TA_PREVIEW=10000;
 const BOARD_SIZE=96,BW=2716;
 
@@ -782,8 +782,8 @@ fly("🙅",(p.name||"誰か")+" がお手つき！");toast("🙅 "+(p.name||"誰
 const SIGN_IMG=(CFG.SIGN_IMG||"images/sign.png");
 (()=>{const im=new Image();im.onload=()=>{document.documentElement.style.setProperty("--signimg",`url("${encodeURI(SIGN_IMG)}")`);document.body.classList.add("signimg")};im.src=encodeURI(SIGN_IMG)})();
 const GACHA_COST=10,COIN_REWARD=10,COIN_INIT=0,CHAR_DIR="images/chars/";
-let SV={coins:0,owned:[],sel:"",st:{},ach:{},sp:{},tb:{},sg:{},th:{}},coinGiven=null,lastGain=0,lastAch=[];
-try{const raw=localStorage.getItem("ik_save"),v=JSON.parse(raw||"{}");SV={coins:raw===null?COIN_INIT:(+v.coins||0),owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||"",sp:v.sp&&typeof v.sp==="object"?v.sp:{},st:v.st&&typeof v.st==="object"?v.st:{},ach:v.ach&&typeof v.ach==="object"?v.ach:{},tb:v.tb&&typeof v.tb==="object"?v.tb:{},sg:v.sg&&typeof v.sg==="object"?v.sg:{},th:v.th&&typeof v.th==="object"?v.th:{}}}catch(e){}
+let SV={coins:0,owned:[],sel:"",st:{},ach:{},sp:{},tb:{},sg:{},th:{},imp:{}},coinGiven=null,lastGain=0,lastAch=[];
+try{const raw=localStorage.getItem("ik_save"),v=JSON.parse(raw||"{}");SV={coins:raw===null?COIN_INIT:(+v.coins||0),owned:Array.isArray(v.owned)?v.owned:[],sel:v.sel||"",sp:v.sp&&typeof v.sp==="object"?v.sp:{},st:v.st&&typeof v.st==="object"?v.st:{},ach:v.ach&&typeof v.ach==="object"?v.ach:{},tb:v.tb&&typeof v.tb==="object"?v.tb:{},sg:v.sg&&typeof v.sg==="object"?v.sg:{},th:v.th&&typeof v.th==="object"?v.th:{},imp:v.imp&&typeof v.imp==="object"?v.imp:{}}}catch(e){}
 const persist=()=>{try{localStorage.setItem("ik_save",JSON.stringify(SV))}catch(e){}};
 if(!SV.sp.gu&&!(+SV.st.games)&&(SV.owned.length>0||SV.coins>0)){SV.sp.gu=1;persist()}
 if(!SV.sp.b&&SV.owned.length>0){SV.sp.b=1;SV.sp.k=SV.sp.k||0;persist()}
@@ -879,12 +879,12 @@ addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!/^[
 
 function recStats(){const g=SV.sg=SV.sg||{},bump=id=>{const e=g[id]=g[id]||{n:0,ok:0,ms:0,miss:0,lost:0},t=songMap[id]&&songMap[id].title;if(t)e.t=t;return e};
 SIM.rounds.forEach(x=>{if(!x.w||!x.card)return;const e=bump(x.card);e.n++;if(x.winners.includes(uid)&&x.dm[uid]!=null){e.ok++;e.ms+=x.dm[uid]}else e.lost++});
-missLog.forEach(id=>{if(id)bump(id).miss++});persist()}
+missLog.forEach(id=>{if(id)bump(id).miss++});if(room.ta&&code){SV.imp=SV.imp||{};SV.imp[code]=1}persist()}
 let titleCache=null;
 async function loadTitles(){if(titleCache)return titleCache;const m={};
 await Promise.all(["gakumas","shiny"].filter(k=>SOURCES[k]).map(async k=>{try{parseCSV(await (await fetch(SOURCES[k])).text()).forEach(x=>{if(x.ID)m[x.ID]=x.title})}catch(e){}}));
 if(Object.keys(m).length)titleCache=m;return m}
-async function showStats(){const TM=await loadTitles();const g=SV.sg||{},L=Object.entries(g).map(([id,e])=>({id,...e,avg:e.ok?e.ms/e.ok:null}));
+async function showStats(){await pastImport().catch(()=>{});const TM=await loadTitles();const g=SV.sg||{},L=Object.entries(g).map(([id,e])=>({id,...e,avg:e.ok?e.ms/e.ok:null}));
 const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
 const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,560px);max-height:86vh;overflow:auto;text-align:left";
 const T=x=>x==null?"—":(x/1000).toFixed(2)+"秒",nm=(id,e)=>esc((songMap[id]&&songMap[id].title)||TM[id]||(e&&e.t)||id);
@@ -966,13 +966,24 @@ rankFetch(m,"week").then(l=>{if($("rkw")){$("rkw").innerHTML=rankHtml(l,uid);app
 rankFetch(m,"all").then(l=>{if($("rka")){$("rka").innerHTML=rankHtml(l,uid);applyVerify($("rka"),l)}}).catch(()=>{if($("rka"))$("rka").textContent=fail})};
 o.onclick=e=>{if(e.target===o)o.remove()};draw()}
 $("rkbtn").onclick=()=>showRanking();
-let taRec=null;
+let taRec=null,pastP=null;
+// ランキングに残っている自分の過去記録を、自分の記録・統計に取り込む（1回だけ・端末内で重複しないよう管理）
+function pastImport(){if(pastP)return pastP;return pastP=(async()=>{let changed=false;try{await tmo(ready,8000,"login");const sn=await tmo(get(ref(db,"ranking")),12000,"timeout"),found=[];
+sn.forEach(w=>{["gakumas","shiny"].forEach(m=>{const x=w.child(m).child(uid).val();if(x&&typeof x.ms==="number")found.push({m,x})})});
+SV.th=SV.th||{};SV.sg=SV.sg||{};SV.imp=SV.imp||{};
+for(const {m,x} of found){const L=SV.th[m]=SV.th[m]||[];
+if(!L.some(y=>y.ms===x.ms&&Math.abs((y.t||0)-(x.t||0))<120000)){L.push({ms:x.ms,miss:x.miss||0,t:x.t||0,past:1});changed=true}
+const rc=x.rc&&String(x.rc);if(!rc||SV.imp[rc]||!Array.isArray(x.ds))continue;
+let rm=null;try{rm=(await tmo(get(ref(db,"rooms/"+rc)),8000,"t")).val()}catch(e){continue}
+if(!rm){continue}SV.imp[rc]=1;if(!rm.ta||!Array.isArray(rm.quiz))continue;
+x.ds.forEach((d,i)=>{const id=rm.quiz[i],w=rm.win&&rm.win[i];if(!id||!w||w.uid!==uid||w.d!==d)return;const e=SV.sg[id]=SV.sg[id]||{n:0,ok:0,ms:0,miss:0,lost:0};e.n++;e.ok++;e.ms+=d;changed=true})}
+if(changed){Object.keys(SV.th).forEach(m=>{SV.th[m].sort((a,b)=>a.ms-b.ms);SV.th[m].length=Math.min(SV.th[m].length,20)});persist()}}catch(e){}return changed})()}
 function showMine(m0){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
 const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,520px);max-height:86vh;overflow:auto";o.appendChild(b);document.body.appendChild(o);
-let m=m0||mode;const draw=()=>{const L=(SV.th||{})[m]||[],pb=(SV.tb||{})[m],med=["🥇","🥈","🥉"],d=t=>{const x=new Date(t+9*3600*1000);return (x.getUTCMonth()+1)+"/"+x.getUTCDate()};
+let m=m0||mode;const draw=()=>{const L=(SV.th||{})[m]||[],pb=(SV.tb||{})[m],med=["🥇","🥈","🥉"],d=t=>{if(!t)return"—";const x=new Date(t+9*3600*1000);return x.getUTCFullYear()+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+String(x.getUTCDate()).padStart(2,"0")};
 b.innerHTML='<h3 style="margin:0 0 6px">👤 自分の記録</h3><div style="font-size:12px;color:var(--mut);margin-bottom:8px">自分のタイムアタック記録・上位20件（端末に保存）</div><div class="row"><button class="tab'+(m==="gakumas"?" on":"")+'" data-m="gakumas">学マス</button><button class="tab'+(m==="shiny"?" on":"")+'" data-m="shiny">シャニマス</button></div>'+
-(L.length?'<table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px">'+L.map((x,i)=>`<tr><td style="padding:3px 6px">${med[i]||i+1}</td><td><b>${fmtT(x.ms)}</b></td><td><small>お手つき${x.miss}回</small></td><td style="text-align:right"><small>${d(x.t)}</small></td></tr>`).join("")+"</table>":'<p>まだ記録がありません。'+(pb?"（自己ベスト "+fmtT(pb.ms)+" は、これから記録が貯まります）":"")+"</p>")+'<div class="center" style="margin-top:10px"><button class="main" id="mex">閉じる</button></div>';
-b.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{m=t.dataset.m;draw()});$("mex").onclick=()=>o.remove()};o.onclick=e=>{if(e.target===o)o.remove()};draw()}
+(L.length?'<table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px">'+L.map((x,i)=>`<tr><td style="padding:3px 6px">${med[i]||i+1}</td><td><b>${fmtT(x.ms)}</b></td><td><small>お手つき${x.miss}回</small></td><td style="text-align:right;white-space:nowrap"><small>📅 ${d(x.t)}</small></td></tr>`).join("")+"</table>":'<p>まだ記録がありません。'+(pb?"（自己ベスト "+fmtT(pb.ms)+" は、これから記録が貯まります）":"")+"</p>")+'<div class="center" style="margin-top:10px"><button class="main" id="mex">閉じる</button></div>';
+b.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{m=t.dataset.m;draw()});$("mex").onclick=()=>o.remove()};o.onclick=e=>{if(e.target===o)o.remove()};draw();pastImport().then(c=>{if(c&&o.isConnected)draw()})}
 function showTA(){const me=room.players[uid]||{},miss=me.miss||0;let rt=0,n=0;const per=[];
 SIM.rounds.forEach(x=>{if(x.w&&x.w.uid===uid){rt+=x.w.d;n++;per.push(x.w.d)}});
 const total=rt+miss*TA_MISS_MS,fast=per.length?Math.min(...per):0,slow=per.length?Math.max(...per):0,m=room.mode;
