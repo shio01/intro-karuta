@@ -22,6 +22,14 @@ input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:15px;gap:8px}
 .players{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:14px}
 .players span{padding:3px 10px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+.pawd{display:flex;flex-wrap:wrap;gap:8px}.pmd{display:flex;align-items:center;gap:8px;flex:1 1 200px;padding:6px 10px;border-radius:12px;border:2px solid #e0b84a;background:rgba(255,200,60,.12);text-align:left;font-size:13px;line-height:1.4}.pmi{font-size:26px}
+#eq{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:flex-end;gap:3px;height:24px;opacity:0;transition:opacity .25s;pointer-events:none}
+#eq.on{opacity:1}
+#eq i{width:4px;height:100%;border-radius:2px;background:linear-gradient(#ffd36b,#ff7a00);transform-origin:bottom;transform:scaleY(.15);animation:eqb .9s ease-in-out infinite;animation-play-state:paused}
+#eq.on i{animation-play-state:running}
+#eq i:nth-child(1){animation-duration:.72s}#eq i:nth-child(2){animation-duration:.53s;animation-delay:-.2s}#eq i:nth-child(3){animation-duration:.91s;animation-delay:-.4s}#eq i:nth-child(4){animation-duration:.61s;animation-delay:-.1s}#eq i:nth-child(5){animation-duration:.83s;animation-delay:-.3s}#eq i:nth-child(6){animation-duration:.57s;animation-delay:-.5s}#eq i:nth-child(7){animation-duration:.77s;animation-delay:-.25s}
+@keyframes eqb{0%,100%{transform:scaleY(.15)}25%{transform:scaleY(.9)}50%{transform:scaleY(.4)}75%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){#eq i{animation:none;transform:scaleY(.6)}}
 .status{min-height:44px;padding:10px;border:1px dashed var(--line);border-radius:10px;text-align:center;font-size:15px}
 .info{display:none;border:2px solid var(--acc);border-radius:10px;padding:10px 12px;margin:6px 0;background:var(--card);font-size:14px}
 .info h3{margin:0 0 6px;font-size:16px;color:var(--acc)}.info p{margin:6px 0 0}
@@ -220,7 +228,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
   <div id="gaug"></div>
   <div class="row" style="margin-bottom:6px"><span>🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7"><button class="main" id="abtn" hidden style="padding:6px 14px;font-size:14px"></button></div>
   <div class="row" id="stamps" style="margin-bottom:6px;gap:6px"><button class="zb" data-e="👏">👏</button><button class="zb" data-e="😭">😭</button><button class="zb" data-e="🎉">🎉</button><button class="zb" data-e="👎">👎</button></div>
-  <div class="status" id="st"></div>
+  <div style="position:relative"><div class="status" id="st"></div><div id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
  </div><table id="sb"></table>
  </div>
   <div class="info" id="info"></div>
@@ -250,7 +258,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#3a3a3a","#fff"],sena:["#ffc400","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#ff7f11","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="1.3",BUILD="20261209-030327";
+const VERSION="1.3",BUILD="20261210-090344";
 const MAX_PLAYERS=6,TA_N=20,TA_MISS_MS=5000,TA_PREVIEW=10000;
 const BOARD_SIZE=96,BW=2716;
 
@@ -374,10 +382,11 @@ let seq=[];const PAUSE_MS=1500;
 function begin(c){if(audio)audio.play().catch(e=>{audio=null;synth(c);$("st").textContent="⚠ 自動生成に切替: "+e.name+" / "+src(c)});else synth(c)}
 function hush(){clearTimeout(timer);if(audio)audio.pause()}
 function again(c){if(audio){audio.currentTime=0;audio.play().catch(()=>{})}else{clearTimeout(timer);synth(c)}}
-function stop(){clearTimeout(timer);seq.forEach(clearTimeout);seq=[];if(audio){audio.pause();audio=null}}
+function stop(){synthUntil=0;clearTimeout(timer);seq.forEach(clearTimeout);seq=[];if(audio){audio.pause();audio=null}}
 function hash(s){let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))%2147483647;return h||1}
 function rng(s){return()=>(s=(s*16807)%2147483647)/2147483647}
-function synth(c){const seed=hash(String(c.ID)),r=rng(seed),deg=[0,2,4,7,9,12,14],durs=[.16,.16,.32,.24],wave=["triangle","square","sawtooth","sine"][seed%4];
+let synthUntil=0;
+function synth(c){synthUntil=Date.now()+4000;const seed=hash(String(c.ID)),r=rng(seed),deg=[0,2,4,7,9,12,14],durs=[.16,.16,.32,.24],wave=["triangle","square","sawtooth","sine"][seed%4];
 const notes=Array.from({length:10},()=>({f:261.63*Math.pow(2,deg[Math.floor(r()*7)]/12),d:durs[Math.floor(r()*4)]}));let i=0;
 const step=()=>{const n=notes[i++%10],o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type=wave;o.frequency.value=n.f;
 g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+n.d);
@@ -431,6 +440,11 @@ const col=`hsl(${hash(u)%360} 70% 50%)`,c=b.cloneNode(true);c.className="card cf
 c.style.cssText=b.style.cssText+`;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:27;pointer-events:none;visibility:visible`;
 const p=room.players&&room.players[u];if(p){const w=document.createElement("span");w.style.cssText="position:absolute;right:-12px;top:-12px;z-index:3;display:flex;border:2px solid "+col+";border-radius:9px;background:#fff;overflow:hidden";const av=avatar(charOf(p.ch),false,true);av.style.margin="0";w.appendChild(av);c.appendChild(w)}
 document.body.appendChild(c);
+{const cx=r.left+r.width/2,cy=r.top+r.height/2,sz=Math.max(r.width,r.height);
+const fl=document.createElement("div");fl.style.cssText=`position:fixed;left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${r.height+12}px;border-radius:14px;background:#fff;box-shadow:0 0 30px 12px ${col};z-index:26;pointer-events:none`;document.body.appendChild(fl);
+fl.animate([{opacity:.95,transform:"scale(1)"},{opacity:0,transform:"scale(1.25)"}],{duration:520,easing:"ease-out"}).onfinish=()=>fl.remove();
+[0,160].forEach((dl,k)=>{const rg=document.createElement("div");rg.style.cssText=`position:fixed;left:${cx-sz/2}px;top:${cy-sz/2}px;width:${sz}px;height:${sz}px;border-radius:50%;border:${k?3:5}px solid ${col};box-shadow:0 0 14px 2px ${col},inset 0 0 14px 2px ${col};z-index:26;pointer-events:none;opacity:0`;document.body.appendChild(rg);
+rg.animate([{opacity:.9,transform:"scale(.4)"},{opacity:0,transform:"scale(3.2)"}],{duration:800,delay:dl,easing:"ease-out",fill:"backwards"}).onfinish=()=>rg.remove()})}
 const tr=document.querySelector(`#sb tr[data-id="${u}"]`),tg=tr?tr.getBoundingClientRect():null;
 const dx=tg?(tg.right-34)-(r.left+r.width/2):0,dy=tg?(tg.top+tg.height/2)-(r.top+r.height/2):-80;
 const an=c.animate([{transform:"scale(1)",boxShadow:`0 0 0 0 ${col}`,offset:0},{transform:"scale(1.35) rotate(-4deg)",boxShadow:`0 0 0 10px ${col}`,offset:.22},{transform:"scale(1.3) rotate(3deg)",boxShadow:`0 0 26px 6px ${col}`,offset:.42},{transform:`translate(${dx}px,${dy}px) scale(.12)`,boxShadow:`0 0 0 0 ${col}`,opacity:.5,offset:1}],{duration:1100,easing:"ease-in-out"});
@@ -542,9 +556,9 @@ const BONUS_EXCLUDE=["shinycolors","pjrefrac7ions","others"];
 function makeBonus(quiz){const cnt={};quiz.forEach(id=>{const u=songOf(id).unit,k=nrm(u);if(u&&!BONUS_EXCLUDE.includes(k)){cnt[k]=cnt[k]||{u,n:0};cnt[k].n++}});
 const pool=[];
 if(mode==="gakumas"){const kc={};quiz.forEach(id=>{const k=nrm(songOf(id).unit);kc[k]=(kc[k]||0)+1});
-GROUPS.forEach(([n,m])=>{if(m.reduce((a,k)=>a+(kc[k]||0),0)>=2)pool.push({t:"group",n,m,p:3})})}
-else Object.values(cnt).filter(x=>x.n>=2).forEach(x=>pool.push({t:"unit",u:x.u,p:3}));
-pool.push({t:"slow",p:2},{t:"nomiss",p:2},{t:"nice",p:2});
+GROUPS.forEach(([n,m])=>{if(m.reduce((a,k)=>a+(kc[k]||0),0)>=2)pool.push({t:"group",n,m,p:2})})}
+else Object.values(cnt).filter(x=>x.n>=2).forEach(x=>pool.push({t:"unit",u:x.u,p:2}));
+pool.push({t:"slow",p:1},{t:"nomiss",p:2},{t:"nice",p:1});
 return shuffle(pool).slice(0,3)}
 function bonusResult(){const per={},pts={},notes=[],P=room.players||{};
 const isB=id=>!!(P[id]&&(charOf(P[id].ch).ability==="bonus"||(SIM.pas&&SIM.pas[id]==="bonus")));
@@ -912,10 +926,12 @@ const a=document.createElement("span");a.textContent=e;const b=document.createEl
 let myMiss=0,resultShown=false;const missLog=[];
 $("resbtn").onclick=()=>room.ta?showTA():showResults();
 let resAnimUsed=false;
-const UPDATES=[{v:"1.3",d:"2026/12/08",g:[
+const UPDATES=[{v:"1.3",d:"2026/12/10",g:[
 ["📊 統計",["トップ画面に「統計」を追加（5ゲーム遊ぶと表示されます）","総取得札数とお手つき数、苦手な曲（お手つきが多い・取得に時間がかかる曲）、得意な曲（お手つきなしで取得が速い曲）を表示","ゲームの記録は、この版から貯まります。タイムアタックも対象です"]],
 ["⏱ タイムアタック",["タイムアタックでもコイン（10枚）がもらえるように","自己ベストとの差（ゴースト比較）を表示。プレイ中も自己ベストのペースとの差が分かります"]],
-["🛠 その他",["全員の「ゲームの版」が違うとき、警告を表示（札の並びなどがずれることがあるため、ページの再読み込みで最新版にしてください）"]]]},
+["✨ 演出",["札を取った瞬間に、取った札が光って取った人の色の輪が広がるように","曲が流れている間、波形（イコライザー）が動くように","結果画面に「個人賞」（連続取得王・安定の速さ・キラ札ハンター・ノーミス）を追加","タイムアタックで自己ベストを更新すると「NEW RECORD!」を表示"]],
+["🎁 ボーナス",["ボーナスの点数を調整：〇〇マスター +2点、ガン見 +1点、ナイストライ +1点（ノーミス賞は +2点のまま）"]],
+["🛠 その他",["「自分の記録」（タイムアタックの上位20件）を追加。日付と時刻も表示。ランキングに残っている過去の記録も取り込みます","全員の「ゲームの版」が違うとき、警告を表示（札の並びなどがずれることがあるため、ページの再読み込みで最新版にしてください）"]]]},
 {v:"1.2",d:"2026/12/07",g:[
 ["⏱ タイムアタック",["現在のタイムを画面に表示（正解するとその問題の時間で止まる）","次の曲へ進む画面では、後ろの札を隠すように修正（曲と曲の間に盤面を確認できない）","自動で次の問題へ進む機能を廃止（「OK」で次へ進む）","タイムアタックの部屋番号を5桁に変更"]],
 ["🏅 全体ランキングを公開",["ウィークリーと全体のランキングを並べて表示","全体ランキングには過去の週の記録も反映"]],
@@ -980,7 +996,7 @@ x.ds.forEach((d,i)=>{const id=rm.quiz[i],w=rm.win&&rm.win[i];if(!id||!w||w.uid!=
 if(changed){Object.keys(SV.th).forEach(m=>{SV.th[m].sort((a,b)=>a.ms-b.ms);SV.th[m].length=Math.min(SV.th[m].length,20)});persist()}}catch(e){}return changed})()}
 function showMine(m0){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:71;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
 const b=document.createElement("div");b.style.cssText="background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:16px;width:min(94vw,520px);max-height:86vh;overflow:auto";o.appendChild(b);document.body.appendChild(o);
-let m=m0||mode;const draw=()=>{const L=(SV.th||{})[m]||[],pb=(SV.tb||{})[m],med=["🥇","🥈","🥉"],d=t=>{if(!t)return"—";const x=new Date(t+9*3600*1000);return x.getUTCFullYear()+"/"+String(x.getUTCMonth()+1).padStart(2,"0")+"/"+String(x.getUTCDate()).padStart(2,"0")};
+let m=m0||mode;const draw=()=>{const L=(SV.th||{})[m]||[],pb=(SV.tb||{})[m],med=["🥇","🥈","🥉"],d=t=>{if(!t)return"—";const x=new Date(t+9*3600*1000),z=n=>String(n).padStart(2,"0");return x.getUTCFullYear()+"/"+z(x.getUTCMonth()+1)+"/"+z(x.getUTCDate())+" "+z(x.getUTCHours())+":"+z(x.getUTCMinutes())};
 b.innerHTML='<h3 style="margin:0 0 6px">👤 自分の記録</h3><div style="font-size:12px;color:var(--mut);margin-bottom:8px">自分のタイムアタック記録・上位20件（端末に保存）</div><div class="row"><button class="tab'+(m==="gakumas"?" on":"")+'" data-m="gakumas">学マス</button><button class="tab'+(m==="shiny"?" on":"")+'" data-m="shiny">シャニマス</button></div>'+
 (L.length?'<table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px">'+L.map((x,i)=>`<tr><td style="padding:3px 6px">${med[i]||i+1}</td><td><b>${fmtT(x.ms)}</b></td><td><small>お手つき${x.miss}回</small></td><td style="text-align:right;white-space:nowrap"><small>📅 ${d(x.t)}</small></td></tr>`).join("")+"</table>":'<p>まだ記録がありません。'+(pb?"（自己ベスト "+fmtT(pb.ms)+" は、これから記録が貯まります）":"")+"</p>")+'<div class="center" style="margin-top:10px"><button class="main" id="mex">閉じる</button></div>';
 b.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{m=t.dataset.m;draw()});$("mex").onclick=()=>o.remove()};o.onclick=e=>{if(e.target===o)o.remove()};draw();pastImport().then(c=>{if(c&&o.isConnected)draw()})}
@@ -991,6 +1007,7 @@ const prev=(SV.tb||{})[m];let diffH="";
 if(prev&&typeof prev.ms==="number"){const d=total-prev.ms,dr=rt-(prev.rt||0),dm=miss-(prev.miss||0),col=x=>x<=0?"#2e9e4f":"#d84343",sg=x=>(x<=0?"−":"＋")+fmtT(Math.abs(x));
 diffH=`<div style="margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(128,128,128,.12);font-size:14px;line-height:1.7">📊 自己ベスト ${fmtT(prev.ms)} との差：<b style="color:${col(d)};font-size:20px">${sg(d)}</b><br><small>反応タイム <span style="color:${col(dr)}">${sg(dr)}</span>　お手つき <span style="color:${col(dm)}">${dm===0?"±0回":(dm<0?"−":"＋")+Math.abs(dm)+"回"}</span></small>${d<0?"<br>🎉 自己ベスト更新！":""}</div>`}
 else diffH='<div style="margin:6px 0;font-size:14px">📊 初回の記録です。これが自己ベストになります。</div>';
+const firstShow=taRec!==code,isNew=firstShow&&prev&&typeof prev.ms==="number"&&total<prev.ms;
 if(taRec!==code){taRec=code;SV.th=SV.th||{};const L=SV.th[m]=SV.th[m]||[];L.push({ms:total,rt,miss,t:Date.now()});L.sort((a,b)=>a.ms-b.ms);L.length=Math.min(L.length,20);persist()}
 if(!prev||total<prev.ms){SV.tb=SV.tb||{};SV.tb[m]={ms:total,rt,miss,ds:per,t:Date.now()};persist()}
 const rb=$("rbox");rb.className="noanim";
@@ -998,7 +1015,7 @@ rb.innerHTML=`<h2 style="margin:0 0 8px">⏱ タイムアタック結果</h2><di
 <div style="font-size:14px;line-height:1.7">反応タイム合計：${fmtT(rt)}（${n}問）<br>🙈 お手つき：${miss}回 → +${fmtT(miss*TA_MISS_MS)}<br>⚡ 最速：${fmtT(fast)}　🐢 最遅：${fmtT(slow)}</div>
 ${coinLine()}<div id="tarank" style="margin-top:10px">ランキングに登録中…</div>
 <div class="center" style="margin-top:12px"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
-$("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;sting();confetti(60,true);
+$("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;sting();confetti(isNew?160:60,true);if(isNew){setTimeout(()=>{banner("NEW RECORD!","自己ベスト更新 "+fmtT(total)+"（−"+fmtT(prev.ms-total)+"）","#ffb300");confetti(120,true)},700)}
 if(!SV.sp.ta){SV.sp=SV.sp||{};SV.sp.ta=1;persist();const nc=chars.find(c=>tierOf(c)===3);if(nc&&!owned(nc.ID))toast("🎁 トップ画面に戻ると新キャラが開放されます")}
 (async()=>{try{const {better,bestAll}=await rankSubmit(m,total,miss,per),l=await rankFetch(m),la=await rankFetch(m,"all").catch(()=>[]),i=l.findIndex(x=>x.id===uid);
 $("tarank").innerHTML=(better?"🎉 今週の自己ベスト更新！":"今週の自己ベストは更新されませんでした")+(i>=0?"（今週"+(i+1)+"位）":"")+(bestAll?"<br>👑 全体ランキングの自己ベストも更新！":"")+'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;text-align:left"><div style="flex:1 1 260px"><b>📅 ウィークリー</b>'+rankHtml(l,uid)+'</div><div style="flex:1 1 260px"><b>👑 全体</b>'+rankHtml(la,uid)+"</div></div>"}catch(e){$("tarank").textContent="ランキングに接続できませんでした（Firebaseのルールに ranking の追加が必要です）"}})()}
@@ -1017,10 +1034,19 @@ const list=Object.values(st).sort((a,b)=>b.pt-a.pt||b.n-a.n),medal=["🥇","🥈
 const rows=list.map((s,i)=>{const rk=1+list.filter(x=>x.pt>s.pt).length,c=charOf(P[s.id].ch),a=ABIL[c.ability],q=sk[s.id];
 const skt=(a.t!=="passive"?"⚡"+q.use+"回 ":"")+(q.steal?"🏁"+q.steal+"回 ":"")+(q.pt?"+"+q.pt+"点":"")||"—";
 return `<tr class="rr${rk===1?" top":""}" style="--i:${N-1-i}"><td>${medal[rk-1]||rk}</td><td><span class="rav" data-id="${esc(s.id)}"></span>${esc(s.name)}</td><td><b>${s.pt}</b>点${s.b?`<small>（ボーナス+${s.b}）</small>`:""}</td><td>${s.n}枚</td><td>${s.k?"✨"+s.k:""}</td><td><small>${esc(skt)}</small></td></tr>`}).join("");
+const strk={},cur={};SIM.rounds.forEach(x=>{if(!x.w)return;Object.keys(st).forEach(id=>{if(x.winners.includes(id)){cur[id]=(cur[id]||0)+1;strk[id]=Math.max(strk[id]||0,cur[id])}else cur[id]=0})});
+const avg={};Object.keys(st).forEach(id=>{const ds=SIM.rounds.filter(x=>x.winners.includes(id)&&x.dm[id]!=null).map(x=>x.dm[id]);if(ds.length>=3)avg[id]=ds.reduce((a,b)=>a+b,0)/ds.length});
+const tops=(f,ok)=>{const v=Object.keys(st).map(id=>[id,f(id)]).filter(([id,x])=>ok(x));if(!v.length)return[];const b=Math.max(...v.map(y=>y[1]));return v.filter(y=>y[1]===b).map(y=>y[0])};
+const AW=[];const nmL=ids=>ids.map(id=>esc(st[id].name)).join("、");
+{const w=tops(id=>strk[id]||0,x=>x>=2);if(w.length)AW.push(["🔥","連続取得王",nmL(w),strk[w[0]]+"連続"])}
+{const v=Object.entries(avg);if(v.length){const b=Math.min(...v.map(y=>y[1])),w=v.filter(y=>y[1]===b).map(y=>y[0]);AW.push(["🏃","安定の速さ",nmL(w),"平均"+(b/1000).toFixed(2)+"秒"])}}
+{const w=tops(id=>st[id].k,x=>x>=1);if(w.length)AW.push(["✨","キラ札ハンター",nmL(w),st[w[0]].k+"枚"])}
+if(!(room.bonus||[]).some(b=>b.t==="nomiss")){const w=Object.keys(st).filter(id=>st[id].miss===0&&st[id].n>=1);if(w.length)AW.push(["🎯","ノーミス",nmL(w),"お手つき0回"])}
+const awH=AW.length?'<div class="pawd">'+AW.map(a=>`<div class="pmd"><span class="pmi">${a[0]}</span><div><b>${a[1]}</b><br>${a[2]}<small>（${a[3]}）</small></div></div>`).join("")+'</div>':"";
 const maxMiss=Math.max(0,...list.map(s=>s.miss)),kings=list.filter(s=>s.miss===maxMiss&&maxMiss>0).map(s=>esc(s.name)).join("、");
 const maxSk=Math.max(0,...Object.values(sk).map(q=>q.pt)),skKing=Object.entries(sk).filter(([id,q])=>q.pt===maxSk&&maxSk>0).map(([id])=>esc(st[id].name)).join("、");
 const aw=`<div class="rawd" style="--n:${N}">`+bh+coinLine()+`<p>⚡ 最速賞：${fast?esc(st[fast.uid].name)+"（"+(fast.d/1000).toFixed(2)+"秒・"+esc(songOf(fast.id).title)+"）":"なし"}</p>`+
-`<p>🙈 お手つき王：${kings?kings+"（"+maxMiss+"回）":"なし"}</p>`+`<p>🌟 スキル王：${skKing?skKing+"（スキルで+"+maxSk+"点）":"なし"}</p></div>`;
+`<p>🙈 お手つき王：${kings?kings+"（"+maxMiss+"回）":"なし"}</p>`+`<p>🌟 スキル王：${skKing?skKing+"（スキルで+"+maxSk+"点）":"なし"}</p>`+(awH?`<div style="font-weight:800;margin:10px 0 4px">🏅 個人賞</div>`+awH:"")+`</div>`;
 const rb=$("rbox");rb.className=anim?"":"noanim";
 rb.innerHTML=`<h2 style="margin:0 0 8px">🏁 リザルト</h2><table style="width:100%;border-collapse:collapse;font-size:16px"><tbody>${rows}</tbody></table>`+aw+
 `<div class="center rawd" style="--n:${N}"><button class="main" id="rclose">盤面を見る</button> <button class="main" id="rtop">トップへ</button></div>`;
@@ -1029,6 +1055,7 @@ if(anim)setTimeout(sting,(N-1)*600+250);
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;if(!resSk){resSk=true;resultSkills(BR,P)}}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;if(voiceA)voiceA.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
 $("ver").textContent="ver. "+VERSION;
+setInterval(()=>{const e=$("eq");if(!e)return;const on=!!(room&&(room.state==="playing"||room.state==="ended")&&((audio&&!audio.paused)||Date.now()<synthUntil));e.classList.toggle("on",on)},150);
 bgmBtn();$("achbtn").onclick=showAch;$("bgmbtn").onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem("bgm",bgmOn?"1":"0")}catch(e){}bgmBtn();if(bgmOn)bgmPlay();else bgmStop()};
 addEventListener("pointerdown",bgmPlay);addEventListener("keydown",bgmPlay);
 loadChars().catch(()=>{}).then(()=>loadAssets()).catch(()=>{}).then(()=>{$("loading").hidden=true;renderHome();surprise()});
