@@ -17,6 +17,21 @@ input{flex:1;padding:10px;border:2px solid var(--line);border-radius:10px;backgr
 .tab,.main,.zb{padding:10px 16px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:15px;font-weight:700;cursor:pointer}
 input[type=range]{padding:0;border:0;max-width:240px;accent-color:var(--acc)}
 .tab{flex:1}.tab.on,.main{background:var(--acc);border-color:var(--acc);color:#fff}
+#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .5s}
+body.onhome #bgfx{opacity:1}
+body.onhome{background:transparent}body.onhome #hchars{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(3px)}
+#bgfx .l{position:absolute;inset:-2%;opacity:0;transition:opacity .55s ease;background-size:cover;background-position:center;will-change:opacity}
+#bgfx .l.on{opacity:1}
+#bgfx .veil{position:absolute;inset:0;background:rgba(250,246,238,.42)}
+@media (prefers-color-scheme:dark){#bgfx .veil{background:rgba(29,26,23,.6)}}
+#bgfx .l[data-k="default"]{background:radial-gradient(circle at 20% 20%,#fff3dc,transparent 55%),linear-gradient(135deg,#fbeedd,#f6e3cc)}
+#bgfx .l[data-k="gakumas"]{background:radial-gradient(circle at 80% 15%,rgba(255,255,255,.7),transparent 40%),radial-gradient(rgba(255,255,255,.35) 2px,transparent 2.5px) 0 0/28px 28px,linear-gradient(135deg,#ffd9b0,#ffb98a 55%,#ff9f7a)}
+#bgfx .l[data-k="shiny"]{background:radial-gradient(circle at 15% 85%,rgba(255,255,255,.7),transparent 45%),repeating-linear-gradient(60deg,rgba(255,255,255,.18) 0 18px,transparent 18px 36px),linear-gradient(135deg,#cdeeff,#9fd0ee 55%,#7fb4e6)}
+#bgfx .l[data-k="create"]{background:radial-gradient(circle at 50% 10%,rgba(255,255,255,.8),transparent 45%),linear-gradient(160deg,#fff1b8,#ffd35c 60%,#ffb43c)}
+#bgfx .l[data-k="join"]{background:radial-gradient(circle at 85% 80%,rgba(255,255,255,.6),transparent 45%),linear-gradient(160deg,#d6f7e4,#9be3c0 60%,#6fcfa9)}
+#bgfx .l[data-k="ta"]{background:repeating-linear-gradient(100deg,rgba(255,255,255,.22) 0 6px,transparent 6px 46px),linear-gradient(160deg,#ffd1d1,#ff8a8a 55%,#e25563)}
+#bgfx .l[data-k="rank"]{background:radial-gradient(rgba(255,255,255,.55) 1.5px,transparent 2px) 0 0/22px 22px,linear-gradient(160deg,#fff7cf,#ffe27a 50%,#f0b429)}
+@media (prefers-reduced-motion:reduce){#bgfx .l,#bgfx{transition:none}}
 .zb{padding:4px 12px;font-size:14px}
 .hud{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}
 .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:15px;gap:8px}
@@ -205,6 +220,7 @@ body.onhome main{max-width:none;margin:0;width:50vw;box-sizing:border-box;paddin
 </style>
 </head>
 <body class="onhome">
+<div id="bgfx" aria-hidden="true"><div class="l on"></div><div class="l"></div><div class="veil"></div></div>
 <main>
 <h1>🎴 イントロかるた</h1>
 <section id="home" style="max-width:520px">
@@ -258,7 +274,7 @@ const LABELS={unit:"ユニット"};
 const COMMON=["ID","image","title","explain","music"];
 const UC={hiro:["#19c3ff","#222"],lilja:["#ffffff","#222"],tsubame:["#6a3d9a","#fff"],saki:["#ff2d2d","#fff"],gakumasu:["#3a3a3a","#fff"],sena:["#ffc400","#222"],rinami:["#ffa8cf","#222"],mao:["#d9c6f2","#222"],sumika:["#5fbf6a","#222"],temari:["#3f7fe0","#fff"],misuzu:["#8fd8f5","#222"],kotone:["#fff44f","#222"],ume:["#f2542d","#fff"],china:["#ff9100","#222"],kanae:["#c5eec0","#222"],noctchill:["#d9f1fb","#222"],lantica:["#a97fd6","#222"],shhis:["#7fcf8a","#222"],shinycolors:["#7fcdf0","#222"],alstroemeria:["#f6bdd6","#222"],straylight:["#e55a5a","#222"],pjrefrac7ions:["#c4986f","#222"],others:["#ffffff","#222"],illuminationstars:["#ffd500","#222"],cometik:["#2b2b2b","#fff"],houkagoclimaxgirls:["#ff7f11","#222"]};
 const unitColor=u=>UC[String(u||"").toLowerCase().replace(/[\s'’‘:：・]/g,"")];
-const VERSION="1.4",BUILD="20261210-100155";
+const VERSION="1.4",BUILD="20261211-160234";
 const MAX_PLAYERS=6,TA_N=20,TA_MISS_MS=5000,TA_PREVIEW=10000;
 const BOARD_SIZE=96,BW=2716;
 
@@ -285,6 +301,12 @@ let bgm=null,bgmMode=null,bgmOn=true;const bgmFail=new Set();try{bgmOn=localStor
 const bgmList=m=>{let f=CFG.BGM&&CFG.BGM[m];if(!f)f=["bgm/menu_"+m+".mp3"];if(!Array.isArray(f))f=[f];const enc=x=>/%[0-9A-Fa-f]{2}/.test(x)?x:x.split("/").map(encodeURIComponent).join("/");return f.map(x=>/^https?:/.test(x)?[x]:[AUDIO_DIR+enc(x),enc(x)])};
 function bgmFade(a){if(!a)return;const t=setInterval(()=>{try{a.volume=Math.max(0,a.volume-.05)}catch(e){}if(a.volume<=.01){clearInterval(t);a.pause()}},50)}
 function bgmStop(){bgmFade(bgm);bgm=null;bgmMode=null}
+// ---- ホーム画面の背景切り替え（マウスを乗せると変わる） ----
+let bgCur=null,bgFront=0;const bgImg=k=>CFG.BG_IMG&&CFG.BG_IMG[k];
+function bgSet(k){if(k===bgCur)return;const ls=document.querySelectorAll("#bgfx .l");if(ls.length<2)return;bgCur=k;const n=ls[bgFront^1],o=ls[bgFront];n.dataset.k=k;const u=bgImg(k);n.style.backgroundImage=u?`url("${encodeURI(u)}")`:"";n.classList.add("on");o.classList.remove("on");bgFront^=1}
+function bgInit(){["default","gakumas","shiny","create","join","ta","rank"].forEach(k=>{const u=bgImg(k);if(u){const i=new Image();i.src=encodeURI(u)}});
+const hv=(sel,key)=>document.querySelectorAll(sel).forEach(e=>{e.addEventListener("pointerenter",ev=>{if(ev.pointerType==="mouse")bgSet(typeof key==="function"?key(e):key)});e.addEventListener("pointerleave",ev=>{if(ev.pointerType==="mouse")bgSet(mode)});e.addEventListener("focus",()=>bgSet(typeof key==="function"?key(e):key));e.addEventListener("blur",()=>bgSet(mode))});
+hv("#home .tab",e=>e.dataset.m);hv("#create","create");hv("#join","join");hv("#tabtn","ta");hv("#rkbtn","rank");bgSet(mode)}
 function bgmPlay(){if(!bgmOn||!document.body.classList.contains("onhome"))return;if(bgmFail.has(mode)||(bgm&&bgmMode===mode&&!bgm.paused))return;
 const L=bgmList(mode),m=mode,bad=new Set();let last=-1;if(bgm)bgmFade(bgm);bgm=null;bgmMode=m;
 const next=()=>{const c=L.map((_,i)=>i).filter(i=>!bad.has(i)&&(L.length<2||i!==last));const pool=c.length?c:L.map((_,i)=>i).filter(i=>!bad.has(i));if(!pool.length){if(bgmMode===m){bgmFail.add(m);bgm=null;bgmMode=null;toast("🔇 BGMファイルが見つかりません："+L.map(x=>x[x.length-1]).join(" , "))}return}if(bgmMode!==m)return;
@@ -294,7 +316,7 @@ a.onended=()=>{if(bgm===a)next()};a.src=u[0];if(bgm&&bgm!==a)bgmFade(bgm);bgm=a;
 function bgmBtn(){$("bgmbtn").textContent=bgmOn?"🔊":"🔇"}
 function unlock(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(!master){master=ctx.createGain();master.gain.value=vol;master.connect(ctx.destination)}ctx.resume()}
 function setMode(m){mode=m;document.documentElement.dataset.mode=m==="shiny"?"shiny":""}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));setMode(b.dataset.m);bgmPlay()});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));setMode(b.dataset.m);bgSet(mode);bgmPlay()});
 const nm=()=>($("name").value.trim()||"ゲスト").slice(0,10);
 const say=t=>{const m=$("msg");m.hidden=!t;m.textContent=t||""};
 const tmo=(p,ms,t)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(t)),ms))]);
@@ -1057,7 +1079,7 @@ rb.querySelectorAll(".rav").forEach(e=>{const p=P[e.dataset.id];if(p)e.appendChi
 if(anim)setTimeout(sting,(N-1)*600+250);
 $("rclose").onclick=()=>{$("result").hidden=true};$("rtop").onclick=()=>location.reload();$("result").hidden=false;if(!resSk){resSk=true;resultSkills(BR,P)}}
 $("vol").value=vol;$("vol").oninput=e=>{vol=parseFloat(e.target.value);if(master)master.gain.value=vol;if(audio)audio.volume=vol;if(voiceA)voiceA.volume=vol;try{localStorage.setItem("vol",vol)}catch(x){}};
-$("ver").textContent="ver. "+VERSION;
+$("ver").textContent="ver. "+VERSION;bgInit();
 setInterval(()=>{const e=$("eq");if(!e)return;const on=!!(room&&(room.state==="playing"||room.state==="ended")&&((audio&&!audio.paused)||Date.now()<synthUntil));e.classList.toggle("on",on)},150);
 bgmBtn();$("achbtn").onclick=showAch;$("bgmbtn").onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem("bgm",bgmOn?"1":"0")}catch(e){}bgmBtn();if(bgmOn)bgmPlay();else bgmStop()};
 addEventListener("pointerdown",bgmPlay);addEventListener("keydown",bgmPlay);
